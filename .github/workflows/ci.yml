@@ -15,6 +15,14 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
+      - name: postgres
+        shell: pwsh
+        run: |
+          $password = [guid]::NewGuid().ToString('N')
+          Write-Output "::add-mask::$password"
+          choco install postgresql17 --params "/Password:$password" -y --no-progress
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          "FLEET_TEST_DB=Host=localhost;Port=5432;Username=postgres;Password=$password;Database=postgres" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: restore
         shell: pwsh
         run: |
