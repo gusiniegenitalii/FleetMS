@@ -15,4 +15,20 @@ public class FormatTests
         var zone = TimeZoneInfo.FindSystemTimeZoneById(zoneId);
         Assert.Equal(expected, Format.FormatInstant(DateTimeOffset.Parse(instant, System.Globalization.CultureInfo.InvariantCulture), zone));
     }
+
+    [Theory]
+    [InlineData(0, "< 1 h")]
+    [InlineData(30, "< 1 h")]
+    [InlineData(59, "< 1 h")]
+    [InlineData(-120, "< 1 h")]
+    [InlineData(60, "1 h")]
+    [InlineData(119, "1 h")]
+    [InlineData(300, "5 h")]
+    [InlineData(1380, "23 h")]
+    [InlineData(1440, "1 d")]
+    [InlineData(2880, "2 d")]
+    [InlineData(1500, "1 d 1 h")]
+    [InlineData(3300, "2 d 7 h")]
+    public void FormatDuration_gives_whole_days_and_hours(int minutes, string expected) =>
+        Assert.Equal(expected, Format.FormatDuration(TimeSpan.FromMinutes(minutes), "d", "h"));
 }
