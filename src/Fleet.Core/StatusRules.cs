@@ -1,9 +1,23 @@
 namespace Fleet.Core;
 
-internal static class StatusRules
+public static class StatusRules
 {
+    public static readonly IReadOnlyList<RequestStatus> OpenStatuses = new[]
+    {
+        RequestStatus.New,
+        RequestStatus.Accepted,
+        RequestStatus.Diagnosing,
+        RequestStatus.NeedsRepair,
+        RequestStatus.InRepair,
+        RequestStatus.Waiting,
+        RequestStatus.Checking,
+    };
+
+    // Open means not closed and not rejected.
+    public static bool IsOpen(RequestStatus status) => status is not (RequestStatus.Closed or RequestStatus.Rejected);
+
     // Transition table from tech.md, slice 4. Closed and rejected are final.
-    internal static bool IsAllowed(RequestStatus from, RequestStatus to) => from switch
+    public static bool IsAllowed(RequestStatus from, RequestStatus to) => from switch
     {
         RequestStatus.New => to is RequestStatus.Accepted or RequestStatus.Rejected,
         RequestStatus.Accepted => to is RequestStatus.Diagnosing or RequestStatus.Rejected,
