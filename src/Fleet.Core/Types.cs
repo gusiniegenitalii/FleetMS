@@ -27,6 +27,9 @@ public sealed record ImportRun(long Id, Instant StartedAt, Instant FinishedAt, l
 public sealed record NewUser(string Login, string DisplayName, Role Role);
 public sealed record VehicleInput(string FleetNumber, string PlateNumber, string Make, string Model,
     int? MileageKm, DateOnly? LastServiceOn);
+public sealed record LoginInput(string Login, string Password);
+public sealed record StatusForm(RequestStatus To, string? DiagnosisText, string? WorkDoneText, string? PartsNote,
+    string? RejectReason);
 public sealed record StatusChangeInput(long UserId, RequestStatus To, string? DiagnosisText,
     string? WorkDoneText, string? PartsNote, string? RejectReason);
 
