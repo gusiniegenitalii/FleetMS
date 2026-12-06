@@ -6,8 +6,7 @@ public class SettingsRulesTests
 {
     private static readonly AppSettings Valid = new(
         new DatabaseSettings("db.local", 5432, "fleet", "fleet_user", "QUJD"),
-        new SheetSettings("sheet-id", "tab", "key.json", "Asia/Novokuznetsk",
-            new SheetHeaderNames("timestamp", "vehicle", "category", "description", "urgency", "attachment")),
+        new SheetSettings("sheet-id", "tab", "key.json", "Asia/Novokuznetsk", SheetHeaders.Defaults),
         "https://forms.example/x?fleet={fleetNumber}",
         5,
         4,
