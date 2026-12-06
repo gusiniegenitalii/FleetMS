@@ -16,7 +16,14 @@ jobs:
         with:
           global-json-file: global.json
       - name: restore
-        run: dotnet restore
+        shell: pwsh
+        run: |
+          $out = dotnet restore 2>&1 | Out-String
+          Write-Output $out
+          if ($LASTEXITCODE -ne 0) {
+            $out -split "`n" | Where-Object { $_ -match 'error' } | Sort-Object -Unique | ForEach-Object { Write-Output "::error::$($_.Trim())" }
+            exit 1
+          }
       - name: fmt
         run: dotnet format --verify-no-changes --no-restore
       - name: lint
