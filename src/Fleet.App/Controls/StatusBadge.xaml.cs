@@ -33,7 +33,7 @@ public partial class StatusBadge : UserControl
         _ => "\u25CF",
     };
 
-    private static Brush Tone(RequestStatus status) => status switch
+    private static SolidColorBrush Tone(RequestStatus status) => status switch
     {
         RequestStatus.Closed => new SolidColorBrush(Color.FromRgb(0x18, 0x79, 0x4E)),
         RequestStatus.Rejected => new SolidColorBrush(Color.FromRgb(0xB4, 0x23, 0x18)),
