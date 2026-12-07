@@ -4,6 +4,9 @@
     <RootNamespace>Fleet.Presentation</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <Using Include="System.DateTimeOffset" Alias="Instant" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />
   </ItemGroup>
   <ItemGroup>
