@@ -43,7 +43,7 @@ public class LintRulesTests
         return File.Exists(path) ? path : throw new FileNotFoundException(path);
     }
 
-    private static IEnumerable<DiagnosticAnalyzer> LoadAnalyzers(string path)
+    private static List<DiagnosticAnalyzer> LoadAnalyzers(string path)
     {
         var assembly = Assembly.LoadFrom(path);
         Type[] types;
