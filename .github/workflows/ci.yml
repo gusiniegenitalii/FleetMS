@@ -18,23 +18,15 @@ jobs:
       - name: postgres
         shell: pwsh
         run: |
-          $password = [guid]::NewGuid().ToString('N')
-          Write-Output "::add-mask::$password"
-          choco install postgresql17 --params "/Password:$password /Port:5433" -y --no-progress
+          choco install postgresql17 -y --no-progress
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          Get-Service postgresql* | Format-Table Name, Status -AutoSize | Out-String | Write-Output
-          "FLEET_TEST_DB=Host=localhost;Port=5433;Username=postgres;Password=$password;Database=postgres" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-      - name: pgdiag
-        shell: pwsh
-        run: |
-          $svc = (Get-Service postgresql* -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Name)=$($_.Status)" }) -join ','
-          Write-Output "::notice::services: $svc"
-          $listen = (Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -in 5432,5433 } | ForEach-Object { "$($_.LocalAddress):$($_.LocalPort)" }) -join ','
-          Write-Output "::notice::listening: $listen"
-          $dirs = (Get-ChildItem 'C:\Program Files\PostgreSQL' -ErrorAction SilentlyContinue | ForEach-Object { $_.Name }) -join ','
-          Write-Output "::notice::pgdirs: $dirs"
-          $conf = Get-ChildItem 'C:\Program Files\PostgreSQL\*\data\postgresql.conf' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName + ' ' + ((Select-String -Path $_.FullName -Pattern '^port' | ForEach-Object { $_.Line }) -join ';') }
-          Write-Output "::notice::conf: $($conf -join ' || ')"
+          $service = Get-CimInstance Win32_Service -Filter "Name like 'postgresql%'" | Select-Object -First 1
+          $data = [regex]::Match($service.PathName, '-D\s+"([^"]+)"').Groups[1].Value
+          $hba = Join-Path $data 'pg_hba.conf'
+          (Get-Content $hba) -replace 'scram-sha-256', 'trust' -replace 'md5', 'trust' | Set-Content $hba
+          Restart-Service $service.Name
+          Start-Sleep -Seconds 5
+          "FLEET_TEST_DB=Host=localhost;Port=5432;Username=postgres;Password=unused;Database=postgres" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: restore
         shell: pwsh
         run: |
