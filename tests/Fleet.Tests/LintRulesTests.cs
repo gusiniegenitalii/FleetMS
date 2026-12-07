@@ -36,6 +36,19 @@ public class LintRulesTests
             : custom;
     }
 
+    // The C# banned API analyzer lives in its own assembly and needs the shared one, which sits one folder up.
+    private static List<DiagnosticAnalyzer> LoadBannedApiAnalyzers()
+    {
+        var cs = FindAnalyzerDll("microsoft.codeanalysis.bannedapianalyzers", "Microsoft.CodeAnalysis.CSharp.BannedApiAnalyzers.dll");
+        var shared = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(cs))!, "Microsoft.CodeAnalysis.BannedApiAnalyzers.dll");
+        if (File.Exists(shared))
+        {
+            Assembly.LoadFrom(shared);
+        }
+
+        return LoadAnalyzers(cs);
+    }
+
     private static string FindAnalyzerDll(string package, string dll)
     {
         var versions = Directory.GetDirectories(Path.Combine(PackagesRoot(), package))
@@ -76,7 +89,7 @@ public class LintRulesTests
             new[] { CSharpSyntaxTree.ParseText(source) },
             references,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-        var analyzers = LoadAnalyzers(FindAnalyzerDll("microsoft.codeanalysis.bannedapianalyzers", "Microsoft.CodeAnalysis.BannedApiAnalyzers.dll"))
+        var analyzers = LoadBannedApiAnalyzers()
             .Concat(LoadAnalyzers(FindAnalyzerDll("xunit.analyzers", "xunit.analyzers.dll")))
             .ToImmutableArray();
         var options = new AnalyzerOptions(ImmutableArray.Create<AdditionalText>(
@@ -88,11 +101,8 @@ public class LintRulesTests
     [Fact]
     public void Banned_api_analyzer_loads()
     {
-        var path = FindAnalyzerDll("microsoft.codeanalysis.bannedapianalyzers", "Microsoft.CodeAnalysis.BannedApiAnalyzers.dll");
-        var loaded = LoadAnalyzers(path);
-        var names = string.Join(", ", loaded.Select(a => a.GetType().Name));
-        Assert.True(loaded.Count > 0, $"{path} | problems: {string.Join(" ; ", LoadProblems.Distinct())}");
-        Assert.True(names.Length > 0, names);
+        var loaded = LoadBannedApiAnalyzers();
+        Assert.True(loaded.Count > 0, $"problems: {string.Join(" ; ", LoadProblems.Distinct())}");
     }
 
     [Fact]
