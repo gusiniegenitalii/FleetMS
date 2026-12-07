@@ -20,9 +20,10 @@ jobs:
         run: |
           $password = [guid]::NewGuid().ToString('N')
           Write-Output "::add-mask::$password"
-          choco install postgresql17 --params "/Password:$password" -y --no-progress
+          choco install postgresql17 --params "/Password:$password /Port:5433" -y --no-progress
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          "FLEET_TEST_DB=Host=localhost;Port=5432;Username=postgres;Password=$password;Database=postgres" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Get-Service postgresql* | Format-Table Name, Status -AutoSize | Out-String | Write-Output
+          "FLEET_TEST_DB=Host=localhost;Port=5433;Username=postgres;Password=$password;Database=postgres" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: restore
         shell: pwsh
         run: |
