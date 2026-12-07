@@ -18,7 +18,7 @@ public class SeedTests
         MessageKey.Seed_Category_Other,
     };
 
-    private static IReadOnlyList<string> Names() =>
+    private static List<string> Names() =>
         CategoryKeys.Select(key => Translator.T(Locale.Ru, key)).ToList();
 
     [Fact]
