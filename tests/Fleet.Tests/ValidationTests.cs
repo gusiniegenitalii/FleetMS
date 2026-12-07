@@ -37,11 +37,11 @@ public class ValidationTests
     [InlineData("a", null, ErrorCode.PasswordRequired)]
     [InlineData("a", "", ErrorCode.PasswordRequired)]
     [InlineData("a", "   ", ErrorCode.PasswordRequired)]
-    public void Login_requires_both_fields(string? login, string? password, ErrorCode expected) =>
+    public void S0A_6_Login_requires_both_fields(string? login, string? password, ErrorCode expected) =>
         AssertError(expected, Validation.Login(login, password));
 
     [Fact]
-    public void Login_trims_the_login_and_keeps_the_password_as_typed()
+    public void S0A_6_Login_trims_the_login_and_keeps_the_password_as_typed()
     {
         var input = AssertOk(Validation.Login("  user  ", " p w "));
         Assert.Equal("user", input.Login);
@@ -55,7 +55,7 @@ public class ValidationTests
     [InlineData("ab cd", false)]
     [InlineData("ab!", false)]
     [InlineData("\u0430\u0431\u0432", false)]
-    public void NewUser_checks_login_format(string login, bool valid)
+    public void S0A_6_NewUser_checks_login_format(string login, bool valid)
     {
         var result = Validation.NewUser(login, "Name", Role.Mechanic);
         Assert.Equal(valid, result.IsOk);
@@ -66,14 +66,14 @@ public class ValidationTests
     }
 
     [Fact]
-    public void NewUser_login_length_limits()
+    public void S0A_6_NewUser_login_length_limits()
     {
         Assert.True(Validation.NewUser(Repeat("a", 32), "Name", Role.Admin).IsOk);
         AssertError(ErrorCode.LoginInvalid, Validation.NewUser(Repeat("a", 33), "Name", Role.Admin));
     }
 
     [Fact]
-    public void NewUser_folds_the_login()
+    public void S0A_6_NewUser_folds_the_login()
     {
         var user = AssertOk(Validation.NewUser("  ADMIN.One ", " Boss ", Role.Admin));
         Assert.Equal("admin.one", user.Login);
@@ -82,7 +82,7 @@ public class ValidationTests
     }
 
     [Fact]
-    public void NewUser_display_name_limit_counts_code_points()
+    public void S0A_6_NewUser_display_name_limit_counts_code_points()
     {
         Assert.True(Validation.NewUser("abc", Repeat(Emoji, 100), Role.Mechanic).IsOk);
         AssertError(ErrorCode.DisplayNameTooLong, Validation.NewUser("abc", Repeat(Emoji, 101), Role.Mechanic));
@@ -91,7 +91,7 @@ public class ValidationTests
     }
 
     [Fact]
-    public void NewUser_reports_errors_in_fixed_order()
+    public void S0A_6_NewUser_reports_errors_in_fixed_order()
     {
         AssertError(ErrorCode.LoginRequired, Validation.NewUser(null, null, null));
         AssertError(ErrorCode.LoginInvalid, Validation.NewUser("ab", null, null));
@@ -105,11 +105,11 @@ public class ValidationTests
     [InlineData(null, ErrorCode.PasswordRequired)]
     [InlineData("", ErrorCode.PasswordRequired)]
     [InlineData("            ", ErrorCode.PasswordRequired)]
-    public void Password_requires_a_value(string? password, ErrorCode expected) =>
+    public void S0A_6_Password_requires_a_value(string? password, ErrorCode expected) =>
         AssertError(expected, Validation.Password(password));
 
     [Fact]
-    public void Password_length_limits_count_code_points()
+    public void S0A_6_Password_length_limits_count_code_points()
     {
         AssertError(ErrorCode.PasswordTooShort, Validation.Password(Repeat("x", 11)));
         Assert.True(Validation.Password(Repeat("x", 12)).IsOk);
@@ -121,14 +121,14 @@ public class ValidationTests
     }
 
     [Fact]
-    public void Password_is_not_trimmed()
+    public void S0A_6_Password_is_not_trimmed()
     {
         var password = "  " + Repeat("x", 10) + "  ";
         Assert.Equal(password, AssertOk(Validation.Password(password)));
     }
 
     [Fact]
-    public void Vehicle_accepts_valid_input_and_normalizes_it()
+    public void S0A_6_Vehicle_accepts_valid_input_and_normalizes_it()
     {
         var vehicle = AssertOk(Vehicle(" 31 ", "\u0430 412 \u0432\u043A 142", " Make ", " Model ", " 1200 ", " 2026-08-01 "));
         Assert.Equal("31", vehicle.FleetNumber);
@@ -140,7 +140,7 @@ public class ValidationTests
     }
 
     [Fact]
-    public void Vehicle_optional_fields_become_null_when_blank()
+    public void S0A_6_Vehicle_optional_fields_become_null_when_blank()
     {
         var vehicle = AssertOk(Vehicle(mileage: "  ", date: ""));
         Assert.Null(vehicle.MileageKm);
@@ -151,7 +151,7 @@ public class ValidationTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("  ")]
-    public void Vehicle_requires_every_mandatory_field(string? blank)
+    public void S0A_6_Vehicle_requires_every_mandatory_field(string? blank)
     {
         AssertError(ErrorCode.FleetNumberRequired, Vehicle(number: blank));
         AssertError(ErrorCode.PlateRequired, Vehicle(plate: blank));
@@ -160,7 +160,7 @@ public class ValidationTests
     }
 
     [Fact]
-    public void Vehicle_length_limits_count_code_points()
+    public void S0A_6_Vehicle_length_limits_count_code_points()
     {
         Assert.True(Vehicle(number: Repeat(Emoji, 10)).IsOk);
         AssertError(ErrorCode.FleetNumberTooLong, Vehicle(number: Repeat(Emoji, 11)));
@@ -183,7 +183,7 @@ public class ValidationTests
     [InlineData("1 000", false)]
     [InlineData("abc", false)]
     [InlineData("99999999999", false)]
-    public void Vehicle_mileage_is_an_integer_in_range(string mileage, bool valid)
+    public void S0A_6_Vehicle_mileage_is_an_integer_in_range(string mileage, bool valid)
     {
         var result = Vehicle(mileage: mileage);
         Assert.Equal(valid, result.IsOk);
@@ -201,7 +201,7 @@ public class ValidationTests
     [InlineData("2026-02-30", false)]
     [InlineData("2026-8-2", false)]
     [InlineData("nonsense", false)]
-    public void Vehicle_service_date_is_iso_and_not_after_tomorrow(string date, bool valid)
+    public void S0A_6_Vehicle_service_date_is_iso_and_not_after_tomorrow(string date, bool valid)
     {
         var result = Vehicle(date: date);
         Assert.Equal(valid, result.IsOk);
@@ -212,7 +212,7 @@ public class ValidationTests
     }
 
     [Fact]
-    public void Vehicle_reports_errors_in_fixed_order()
+    public void S0A_6_Vehicle_reports_errors_in_fixed_order()
     {
         AssertError(ErrorCode.FleetNumberRequired, Vehicle(number: "", plate: "", make: "", model: "", mileage: "x", date: "x"));
         AssertError(ErrorCode.PlateRequired, Vehicle(plate: "", make: "", model: "", mileage: "x", date: "x"));
@@ -223,7 +223,7 @@ public class ValidationTests
     }
 
     [Fact]
-    public void CategoryName_checks_presence_and_limit()
+    public void S0A_6_CategoryName_checks_presence_and_limit()
     {
         AssertError(ErrorCode.CategoryNameRequired, Validation.CategoryName(null));
         AssertError(ErrorCode.CategoryNameRequired, Validation.CategoryName("   "));
@@ -233,7 +233,7 @@ public class ValidationTests
     }
 
     [Fact]
-    public void StatusForm_rejects_missing_and_unknown_targets()
+    public void S0A_6_StatusForm_rejects_missing_and_unknown_targets()
     {
         AssertError(ErrorCode.StatusInvalid, Validation.StatusForm(RequestStatus.New, null, null, null, null, null));
         AssertError(ErrorCode.StatusInvalid, Validation.StatusForm(RequestStatus.New, (RequestStatus)99, null, null, null, null));
@@ -244,11 +244,11 @@ public class ValidationTests
     [InlineData(RequestStatus.Rejected, RequestStatus.Accepted)]
     [InlineData(RequestStatus.New, RequestStatus.Closed)]
     [InlineData(RequestStatus.New, RequestStatus.New)]
-    public void StatusForm_rejects_forbidden_transitions(RequestStatus from, RequestStatus to) =>
+    public void S0A_6_StatusForm_rejects_forbidden_transitions(RequestStatus from, RequestStatus to) =>
         AssertError(ErrorCode.TransitionNotAllowed, Validation.StatusForm(from, to, "d", "w", null, "r"));
 
     [Fact]
-    public void StatusForm_requires_text_by_target()
+    public void S0A_6_StatusForm_requires_text_by_target()
     {
         AssertError(ErrorCode.DiagnosisRequired, Validation.StatusForm(RequestStatus.Diagnosing, RequestStatus.NeedsRepair, "  ", null, null, null));
         AssertError(ErrorCode.WorkRequired, Validation.StatusForm(RequestStatus.InRepair, RequestStatus.Checking, null, " ", null, null));
@@ -257,7 +257,7 @@ public class ValidationTests
     }
 
     [Fact]
-    public void StatusForm_length_limits_on_the_boundary()
+    public void S0A_6_StatusForm_length_limits_on_the_boundary()
     {
         AssertError(ErrorCode.DiagnosisTooLong, Validation.StatusForm(RequestStatus.Diagnosing, RequestStatus.NeedsRepair, Repeat("x", 2001), null, null, null));
         Assert.True(Validation.StatusForm(RequestStatus.Diagnosing, RequestStatus.NeedsRepair, Repeat(Emoji, 2000), null, null, null).IsOk);
@@ -270,7 +270,7 @@ public class ValidationTests
     }
 
     [Fact]
-    public void StatusForm_checks_required_text_before_lengths()
+    public void S0A_6_StatusForm_checks_required_text_before_lengths()
     {
         AssertError(
             ErrorCode.DiagnosisRequired,
@@ -281,7 +281,7 @@ public class ValidationTests
     }
 
     [Fact]
-    public void StatusForm_normalizes_line_breaks_before_counting()
+    public void S0A_6_StatusForm_normalizes_line_breaks_before_counting()
     {
         var form = AssertOk(Validation.StatusForm(RequestStatus.Diagnosing, RequestStatus.NeedsRepair, Repeat("\r\n", 1999) + "x", null, null, null));
         Assert.Equal(Repeat("\n", 1999) + "x", form.DiagnosisText);
@@ -291,7 +291,7 @@ public class ValidationTests
     }
 
     [Fact]
-    public void StatusForm_keeps_edge_spaces_and_turns_blank_text_into_null()
+    public void S0A_6_StatusForm_keeps_edge_spaces_and_turns_blank_text_into_null()
     {
         var form = AssertOk(Validation.StatusForm(RequestStatus.Diagnosing, RequestStatus.NeedsRepair, " x ", "  ", "", null));
         Assert.Equal(" x ", form.DiagnosisText);

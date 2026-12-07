@@ -9,7 +9,7 @@ public class DbTests
     private static readonly Instant Now = new(2026, 8, 2, 10, 0, 0, TimeSpan.Zero);
 
     [Fact]
-    public async Task Empty_database_gets_the_schema_and_version_one()
+    public async Task S0A_3_Empty_database_gets_the_schema_and_version_one()
     {
         await using var db = await StoreFixture.Create();
         await using var store = await db.OpenStore();
@@ -19,7 +19,7 @@ public class DbTests
     }
 
     [Fact]
-    public async Task Reopening_changes_nothing_and_keeps_the_data()
+    public async Task S0A_3_Reopening_changes_nothing_and_keeps_the_data()
     {
         await using var db = await StoreFixture.Create();
         await using (var first = await db.OpenStore())
@@ -35,7 +35,7 @@ public class DbTests
     }
 
     [Fact]
-    public async Task Database_with_an_unknown_migration_does_not_open_and_names_it()
+    public async Task S0A_3_Database_with_an_unknown_migration_does_not_open_and_names_it()
     {
         await using var db = await StoreFixture.Create();
         await using (var store = await db.OpenStore())
@@ -52,7 +52,7 @@ public class DbTests
     }
 
     [Fact]
-    public async Task Two_clients_can_open_the_same_empty_database_at_once()
+    public async Task S0A_3_Two_clients_can_open_the_same_empty_database_at_once()
     {
         await using var db = await StoreFixture.Create();
         var opens = await Task.WhenAll(db.OpenStore(), db.OpenStore());

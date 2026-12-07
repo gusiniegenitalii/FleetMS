@@ -99,58 +99,58 @@ public class LintRulesTests
     }
 
     [Fact]
-    public void Banned_api_analyzer_loads()
+    public void S0A_8_Banned_api_analyzer_loads()
     {
         var loaded = LoadBannedApiAnalyzers();
         Assert.True(loaded.Count > 0, $"problems: {string.Join(" ; ", LoadProblems.Distinct())}");
     }
 
     [Fact]
-    public async Task Raw_sql_queries_are_reported()
+    public async Task S0A_8_Raw_sql_queries_are_reported()
     {
         const string source = """
             using Microsoft.EntityFrameworkCore;
-            public class C { public void M(DbSet<string> set) { _ = set.FromSqlRaw("select 1"); } }
+            public class C { public void S0A_8_M(DbSet<string> set) { _ = set.FromSqlRaw("select 1"); } }
             """;
         Assert.Contains(Banned, await DiagnosticIds(source));
     }
 
     [Fact]
-    public async Task Raw_sql_commands_are_reported()
+    public async Task S0A_8_Raw_sql_commands_are_reported()
     {
         const string source = """
             using Microsoft.EntityFrameworkCore;
-            public class C { public void M(DbContext context) { context.Database.ExecuteSqlRaw("select 1"); } }
+            public class C { public void S0A_8_M(DbContext context) { context.Database.ExecuteSqlRaw("select 1"); } }
             """;
         Assert.Contains(Banned, await DiagnosticIds(source));
     }
 
     [Fact]
-    public async Task Starting_a_process_from_a_string_is_reported()
+    public async Task S0A_8_Starting_a_process_from_a_string_is_reported()
     {
         const string source = """
-            public class C { public void M() { System.Diagnostics.Process.Start("cmd"); } }
+            public class C { public void S0A_8_M() { System.Diagnostics.Process.Start("cmd"); } }
             """;
         Assert.Contains(Banned, await DiagnosticIds(source));
     }
 
     [Fact]
-    public async Task Skipped_tests_are_reported()
+    public async Task S0A_8_Skipped_tests_are_reported()
     {
         const string source = """
-            public class C { [Xunit.Fact(Skip = "later")] public void T() { } }
+            public class C { [Xunit.Fact(Skip = "later")] public void S0A_8_T() { } }
             """;
         Assert.Contains(Skipped, await DiagnosticIds(source));
     }
 
     [Fact]
-    public async Task Safe_constructs_pass()
+    public async Task S0A_8_Safe_constructs_pass()
     {
         const string source = """
             using Microsoft.EntityFrameworkCore;
             public class C
             {
-                public void M(DbSet<string> set, DbContext context, string name)
+                public void S0A_8_M(DbSet<string> set, DbContext context, string name)
                 {
                     _ = set.FromSql($"select {name}");
                     context.Database.ExecuteSql($"select {name}");
@@ -158,7 +158,7 @@ public class LintRulesTests
                 }
 
                 [Xunit.Fact]
-                public void T() { }
+                public void S0A_8_T() { }
             }
             """;
         var ids = await DiagnosticIds(source);

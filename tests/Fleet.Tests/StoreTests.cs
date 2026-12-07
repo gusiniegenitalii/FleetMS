@@ -12,7 +12,7 @@ public class StoreTests
         new(number, plate, "Make", "Model", null, null);
 
     [Fact]
-    public async Task Missing_entities_give_null_or_not_found_without_exceptions()
+    public async Task S0A_5_Missing_entities_give_null_or_not_found_without_exceptions()
     {
         await using var db = await StoreFixture.Create();
         await using var store = await db.OpenStore();
@@ -38,7 +38,7 @@ public class StoreTests
     }
 
     [Fact]
-    public async Task Changing_a_missing_entity_creates_nothing()
+    public async Task S0A_5_Changing_a_missing_entity_creates_nothing()
     {
         await using var db = await StoreFixture.Create();
         await using var store = await db.OpenStore();
@@ -54,7 +54,7 @@ public class StoreTests
     }
 
     [Fact]
-    public async Task Repeating_a_flag_does_not_fail_or_change_anything()
+    public async Task S0A_5_Repeating_a_flag_does_not_fail_or_change_anything()
     {
         await using var db = await StoreFixture.Create();
         await using var store = await db.OpenStore();
@@ -82,7 +82,7 @@ public class StoreTests
     }
 
     [Fact]
-    public async Task Unique_conflicts_return_a_code_instead_of_throwing()
+    public async Task S0A_5_Unique_conflicts_return_a_code_instead_of_throwing()
     {
         await using var db = await StoreFixture.Create();
         await using var store = await db.OpenStore();
@@ -116,7 +116,7 @@ public class StoreTests
     }
 
     [Fact]
-    public async Task The_last_active_admin_cannot_be_removed()
+    public async Task S0A_5_The_last_active_admin_cannot_be_removed()
     {
         await using var db = await StoreFixture.Create();
         await using var store = await db.OpenStore();
@@ -138,7 +138,7 @@ public class StoreTests
     }
 
     [Fact]
-    public async Task Credentials_are_found_by_the_folded_login_and_include_inactive_users()
+    public async Task S0A_5_Credentials_are_found_by_the_folded_login_and_include_inactive_users()
     {
         await using var db = await StoreFixture.Create();
         await using var store = await db.OpenStore();
@@ -158,7 +158,7 @@ public class StoreTests
     [InlineData("%", "per%cent")]
     [InlineData("_", "under_score")]
     [InlineData("\\", "back\\slash")]
-    public async Task Query_meta_characters_are_stored_and_searched_literally(string query, string expected)
+    public async Task S0A_5_Query_meta_characters_are_stored_and_searched_literally(string query, string expected)
     {
         await using var db = await StoreFixture.Create();
         await using var store = await db.OpenStore();
@@ -178,7 +178,7 @@ public class StoreTests
     }
 
     [Fact]
-    public async Task A_very_long_query_does_not_fail()
+    public async Task S0A_5_A_very_long_query_does_not_fail()
     {
         await using var db = await StoreFixture.Create();
         await using var store = await db.OpenStore();

@@ -10,7 +10,7 @@ public class FormatTests
     [InlineData("2026-01-15T10:00:00Z", "Europe/Berlin", "15.01.2026 11:00")]
     [InlineData("2026-03-29T00:59:00Z", "Europe/Berlin", "29.03.2026 01:59")]
     [InlineData("2026-03-29T01:00:00Z", "Europe/Berlin", "29.03.2026 03:00")]
-    public void FormatInstant_uses_the_given_zone(string instant, string zoneId, string expected)
+    public void S0A_11_FormatInstant_uses_the_given_zone(string instant, string zoneId, string expected)
     {
         var zone = TimeZoneInfo.FindSystemTimeZoneById(zoneId);
         Assert.Equal(expected, Format.FormatInstant(DateTimeOffset.Parse(instant, System.Globalization.CultureInfo.InvariantCulture), zone));
@@ -29,6 +29,6 @@ public class FormatTests
     [InlineData(2880, "2 d")]
     [InlineData(1500, "1 d 1 h")]
     [InlineData(3300, "2 d 7 h")]
-    public void FormatDuration_gives_whole_days_and_hours(int minutes, string expected) =>
+    public void S0A_11_FormatDuration_gives_whole_days_and_hours(int minutes, string expected) =>
         Assert.Equal(expected, Format.FormatDuration(TimeSpan.FromMinutes(minutes), "d", "h"));
 }

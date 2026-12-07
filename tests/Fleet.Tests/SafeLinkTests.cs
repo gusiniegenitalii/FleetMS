@@ -10,14 +10,14 @@ public class SafeLinkTests
     [InlineData("HTTPS://Drive.Google.com/x")]
     [InlineData("https://drive.google.com:443/x")]
     [InlineData("https://drive.google.com")]
-    public void Accepts_google_drive_and_docs_links(string url) =>
+    public void S0A_12_Accepts_google_drive_and_docs_links(string url) =>
         Assert.True(SafeLink.TryNormalize(url, out _));
 
     [Theory]
     [InlineData("https://drive.google.com/file/d/1/view#frag", "https://drive.google.com/file/d/1/view")]
     [InlineData("https://drive.google.com:443/x", "https://drive.google.com/x")]
     [InlineData("https://drive.google.com", "https://drive.google.com/")]
-    public void Normalizes_without_fragment_and_default_port(string url, string expected)
+    public void S0A_12_Normalizes_without_fragment_and_default_port(string url, string expected)
     {
         Assert.True(SafeLink.TryNormalize(url, out var normalized));
         Assert.Equal(expected, normalized);
@@ -41,11 +41,11 @@ public class SafeLinkTests
     [InlineData("")]
     [InlineData("  ")]
     [InlineData(null)]
-    public void Rejects_everything_else(string? url) =>
+    public void S0A_12_Rejects_everything_else(string? url) =>
         Assert.False(SafeLink.TryNormalize(url, out _));
 
     [Fact]
-    public void Length_limit_is_500_characters()
+    public void S0A_12_Length_limit_is_500_characters()
     {
         var prefix = "https://drive.google.com/";
         var atLimit = prefix + new string('a', 500 - prefix.Length);

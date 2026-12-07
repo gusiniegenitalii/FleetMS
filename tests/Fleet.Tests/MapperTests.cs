@@ -6,7 +6,7 @@ namespace Fleet.Tests;
 public class MapperTests
 {
     [Fact]
-    public void Roles_round_trip()
+    public void S0A_4_Roles_round_trip()
     {
         foreach (var role in Enum.GetValues<Role>())
         {
@@ -18,7 +18,7 @@ public class MapperTests
     }
 
     [Fact]
-    public void Urgencies_round_trip()
+    public void S0A_4_Urgencies_round_trip()
     {
         foreach (var urgency in Enum.GetValues<Urgency>())
         {
@@ -29,7 +29,7 @@ public class MapperTests
     }
 
     [Fact]
-    public void Statuses_round_trip_with_the_stored_names()
+    public void S0A_4_Statuses_round_trip_with_the_stored_names()
     {
         foreach (var status in Enum.GetValues<RequestStatus>())
         {
@@ -41,7 +41,7 @@ public class MapperTests
     }
 
     [Fact]
-    public void Notification_kinds_round_trip_with_the_stored_names()
+    public void S0A_4_Notification_kinds_round_trip_with_the_stored_names()
     {
         foreach (var kind in Enum.GetValues<NotificationKind>())
         {
@@ -52,7 +52,7 @@ public class MapperTests
     }
 
     [Fact]
-    public void Error_codes_round_trip_in_snake_case()
+    public void S0A_4_Error_codes_round_trip_in_snake_case()
     {
         foreach (var code in Enum.GetValues<ErrorCode>())
         {
@@ -66,7 +66,7 @@ public class MapperTests
     }
 
     [Fact]
-    public void Unknown_values_throw_with_the_field_name()
+    public void S0A_4_Unknown_values_throw_with_the_field_name()
     {
         Assert.Equal("role", Assert.Throws<MapperException>(() => Mapper.ToRole("root")).Field);
         Assert.Equal("urgency", Assert.Throws<MapperException>(() => Mapper.ToUrgency("urgent")).Field);
@@ -78,14 +78,14 @@ public class MapperTests
     }
 
     [Fact]
-    public void Null_and_empty_values_are_unknown()
+    public void S0A_4_Null_and_empty_values_are_unknown()
     {
         Assert.Throws<MapperException>(() => Mapper.ToRole(null));
         Assert.Throws<MapperException>(() => Mapper.ToStatus(string.Empty));
     }
 
     [Fact]
-    public void Undefined_enum_values_throw_on_write()
+    public void S0A_4_Undefined_enum_values_throw_on_write()
     {
         Assert.Throws<MapperException>(() => Mapper.ToDb((Role)9));
         Assert.Throws<MapperException>(() => Mapper.ToDb((RequestStatus)99));
@@ -94,7 +94,7 @@ public class MapperTests
     [Theory]
     [InlineData(DateTimeKind.Utc)]
     [InlineData(DateTimeKind.Unspecified)]
-    public void Database_time_becomes_an_instant_with_zero_offset(DateTimeKind kind)
+    public void S0A_4_Database_time_becomes_an_instant_with_zero_offset(DateTimeKind kind)
     {
         var stored = new DateTime(2026, 8, 2, 10, 15, 30, kind);
         var instant = Mapper.ToInstant(stored);
@@ -103,7 +103,7 @@ public class MapperTests
     }
 
     [Fact]
-    public void Local_time_is_converted_to_the_same_moment()
+    public void S0A_4_Local_time_is_converted_to_the_same_moment()
     {
         var local = new DateTime(2026, 8, 2, 10, 15, 30, DateTimeKind.Local);
         var instant = Mapper.ToInstant(local);
@@ -112,7 +112,7 @@ public class MapperTests
     }
 
     [Fact]
-    public void Instant_with_an_offset_is_written_as_the_same_utc_moment()
+    public void S0A_4_Instant_with_an_offset_is_written_as_the_same_utc_moment()
     {
         var instant = new DateTimeOffset(2026, 8, 2, 17, 15, 0, TimeSpan.FromHours(7));
         var stored = Mapper.ToDb(instant);
@@ -122,7 +122,7 @@ public class MapperTests
     }
 
     [Fact]
-    public void Nullable_times_pass_null_through()
+    public void S0A_4_Nullable_times_pass_null_through()
     {
         Assert.Null(Mapper.ToInstant((DateTime?)null));
         Assert.Null(Mapper.ToDb((Instant?)null));
@@ -133,11 +133,11 @@ public class MapperTests
     [InlineData("2026-08-02T17:15:00+07:00", "2026-08-02T10:15:00Z")]
     [InlineData("2026-08-02T10:15:00.5Z", "2026-08-02T10:15:00.5Z")]
     [InlineData("2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z")]
-    public void Iso_text_uses_utc_with_z(string input, string expected) =>
+    public void S0A_4_Iso_text_uses_utc_with_z(string input, string expected) =>
         Assert.Equal(expected, Mapper.ToIso(DateTimeOffset.Parse(input, System.Globalization.CultureInfo.InvariantCulture)));
 
     [Fact]
-    public void Rows_map_to_application_types()
+    public void S0A_4_Rows_map_to_application_types()
     {
         var created = new DateTime(2026, 8, 2, 10, 15, 0, DateTimeKind.Utc);
         var user = Mapper.ToUser(new UserEntity

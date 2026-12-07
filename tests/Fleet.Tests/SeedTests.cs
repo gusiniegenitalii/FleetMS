@@ -22,7 +22,7 @@ public class SeedTests
         CategoryKeys.Select(key => Translator.T(Locale.Ru, key)).ToList();
 
     [Fact]
-    public async Task Empty_table_gets_seven_default_categories()
+    public async Task S0A_9_Empty_table_gets_seven_default_categories()
     {
         await using var db = await StoreFixture.Create();
         await using var store = await db.OpenStore();
@@ -35,7 +35,7 @@ public class SeedTests
     }
 
     [Fact]
-    public async Task Running_the_seed_again_writes_nothing()
+    public async Task S0A_9_Running_the_seed_again_writes_nothing()
     {
         await using var db = await StoreFixture.Create();
         await using var store = await db.OpenStore();
@@ -46,7 +46,7 @@ public class SeedTests
     }
 
     [Fact]
-    public async Task A_table_with_any_category_is_left_alone()
+    public async Task S0A_9_A_table_with_any_category_is_left_alone()
     {
         await using var db = await StoreFixture.Create();
         await using var store = await db.OpenStore();

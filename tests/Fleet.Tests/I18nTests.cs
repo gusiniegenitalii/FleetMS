@@ -33,7 +33,7 @@ public class I18nTests
     }
 
     [Fact]
-    public void Every_message_key_has_a_non_empty_text()
+    public void S0A_7_Every_message_key_has_a_non_empty_text()
     {
         foreach (var key in Enum.GetValues<MessageKey>())
         {
@@ -42,7 +42,7 @@ public class I18nTests
     }
 
     [Fact]
-    public void Every_error_code_has_an_error_key()
+    public void S0A_7_Every_error_code_has_an_error_key()
     {
         foreach (var code in Enum.GetValues<ErrorCode>())
         {
@@ -51,7 +51,7 @@ public class I18nTests
     }
 
     [Fact]
-    public void Placeholders_are_well_formed()
+    public void S0A_7_Placeholders_are_well_formed()
     {
         var placeholder = new Regex(@"\{[^{}]*\}");
         var name = new Regex(@"^\{[a-z][A-Za-z0-9]*\}$");
@@ -70,7 +70,7 @@ public class I18nTests
     }
 
     [Fact]
-    public void Placeholders_are_replaced_by_name()
+    public void S0A_7_Placeholders_are_replaced_by_name()
     {
         var text = Translator.T(Locale.Ru, MessageKey.Pager_Page, ("page", 2), ("count", 5));
         Assert.DoesNotContain('{', text);
@@ -79,7 +79,7 @@ public class I18nTests
     }
 
     [Fact]
-    public void Every_key_named_in_xaml_exists()
+    public void S0A_7_Every_key_named_in_xaml_exists()
     {
         var names = Enum.GetNames<MessageKey>().ToHashSet(StringComparer.Ordinal);
         var reference = new Regex(@"Texts\[(\w+)\]");
@@ -93,7 +93,7 @@ public class I18nTests
     }
 
     [Fact]
-    public void Only_the_dictionary_and_sheet_headers_hold_non_latin_letters()
+    public void S0A_7_Only_the_dictionary_and_sheet_headers_hold_non_latin_letters()
     {
         var root = RepoRoot();
         foreach (var file in SourceFiles(".cs", ".xaml"))
