@@ -25,3 +25,6 @@ generated_code = true
 
 [src/Fleet.Presentation/I18n/MessageKey.cs]
 dotnet_diagnostic.CA1707.severity = none
+
+[src/Fleet.App/**.cs]
+dotnet_diagnostic.CA1515.severity = none

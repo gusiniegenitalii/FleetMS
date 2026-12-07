@@ -7,6 +7,11 @@ public interface IClock
     Instant Now { get; }
 }
 
+public sealed class SystemClock : IClock
+{
+    public Instant Now => DateTimeOffset.UtcNow;
+}
+
 public enum WindowKind
 {
     FirstRun,
