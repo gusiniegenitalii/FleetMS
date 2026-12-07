@@ -11,6 +11,8 @@ namespace Fleet.Tests;
 // Compiles small fixtures with Roslyn and runs the analyzers that the build uses.
 public class LintRulesTests
 {
+    private static readonly List<string> LoadProblems = new();
+
     private const string Banned = "RS0030";
 
     private const string Skipped = "xUnit1004";
@@ -53,6 +55,7 @@ public class LintRulesTests
         }
         catch (ReflectionTypeLoadException ex)
         {
+            LoadProblems.AddRange(ex.LoaderExceptions.Where(e => e is not null).Select(e => e!.Message));
             types = ex.Types.Where(t => t is not null).ToArray()!;
         }
 
@@ -80,6 +83,16 @@ public class LintRulesTests
             new TextFile(File.ReadAllText(Path.Combine(RepoRoot(), "BannedSymbols.txt")))));
         var diagnostics = await compilation.WithAnalyzers(analyzers, options).GetAnalyzerDiagnosticsAsync();
         return diagnostics.Select(d => d.Id).ToList();
+    }
+
+    [Fact]
+    public void Banned_api_analyzer_loads()
+    {
+        var path = FindAnalyzerDll("microsoft.codeanalysis.bannedapianalyzers", "Microsoft.CodeAnalysis.BannedApiAnalyzers.dll");
+        var loaded = LoadAnalyzers(path);
+        var names = string.Join(", ", loaded.Select(a => a.GetType().Name));
+        Assert.True(loaded.Count > 0, $"{path} | problems: {string.Join(" ; ", LoadProblems.Distinct())}");
+        Assert.True(names.Length > 0, names);
     }
 
     [Fact]
