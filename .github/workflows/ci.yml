@@ -2,7 +2,14 @@ name: ci
 
 on:
   push:
+    branches: [main]
   pull_request:
+  schedule:
+    - cron: "0 5 * * 1"
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -39,13 +46,40 @@ jobs:
       - name: fmt
         run: dotnet format --verify-no-changes --no-restore
       - name: lint
-        run: dotnet format analyzers --verify-no-changes --severity warn --no-restore
-      - name: types
-        run: dotnet build -c Release -warnaserror --no-restore
-      - name: test
         shell: pwsh
         run: |
-          $out = dotnet test tests/Fleet.Tests -c Release --no-build 2>&1 | Out-String
+          dotnet format analyzers --verify-no-changes --severity warn --no-restore
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $out = dotnet run --project scripts/Fleet.Checks -- forbidden 2>&1 | Out-String
+          Write-Output $out
+          if ($LASTEXITCODE -ne 0) {
+            $out -split "`r?`n" | Where-Object { $_ -match '^error:' } | ForEach-Object { Write-Output "::error::$_" }
+            exit 1
+          }
+      - name: types
+        run: dotnet build -c Release -warnaserror --no-restore
+      - name: docs
+        shell: pwsh
+        run: |
+          $out = dotnet run --project scripts/Fleet.Checks -c Release --no-build -- check-docs 2>&1 | Out-String
+          Write-Output $out
+          if ($LASTEXITCODE -ne 0) {
+            $out -split "`r?`n" | Where-Object { $_ -match '^error:' } | ForEach-Object { Write-Output "::error::$_" }
+            exit 1
+          }
+      - name: criteria
+        shell: pwsh
+        run: |
+          $out = dotnet run --project scripts/Fleet.Checks -c Release --no-build -- check-criteria --through 0B 2>&1 | Out-String
+          Write-Output $out
+          if ($LASTEXITCODE -ne 0) {
+            $out -split "`r?`n" | Where-Object { $_ -match '^error:' } | ForEach-Object { Write-Output "::error::$_" }
+            exit 1
+          }
+      - name: cov
+        shell: pwsh
+        run: |
+          $out = dotnet test tests/Fleet.Tests -c Release --no-build --settings coverlet.runsettings --collect:"XPlat Code Coverage" 2>&1 | Out-String
           Write-Output $out
           if ($LASTEXITCODE -ne 0) {
             $lines = $out -split "`r?`n"
@@ -57,3 +91,29 @@ jobs:
             }
             exit 1
           }
+          $cov = dotnet run --project scripts/Fleet.Checks -c Release --no-build -- coverage 2>&1 | Out-String
+          Write-Output $cov
+          if ($LASTEXITCODE -ne 0) {
+            $cov -split "`r?`n" | Where-Object { $_ -match '^error:' } | ForEach-Object { Write-Output "::error::$_" }
+            exit 1
+          }
+  audit:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore --force-evaluate
+  secrets:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        shell: pwsh
+        run: |
+          choco install gitleaks -y --no-progress
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          gitleaks detect --source . --redact --no-banner
