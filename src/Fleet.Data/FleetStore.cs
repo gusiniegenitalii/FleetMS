@@ -91,7 +91,7 @@ public interface IFleetStore : IAsyncDisposable
     Task<int> ScanStale(Instant now, int staleHours);
 
     // analytics and service
-    Task<AnalyticsInput> LoadAnalyticsInput(Instant from, Instant to);
+    Task<AnalyticsInput> LoadAnalyticsInput(Instant periodStart, Instant periodEnd);
 
     Task<int> SchemaVersion();
 
@@ -732,10 +732,10 @@ public sealed class FleetStore : IFleetStore
     // ---- analytics and service
 
     // Loads everything the analytics need up to the end of the period: all vehicles and categories,
-    // requests created before `to` (older open requests and the repeat window need them) and their changes.
-    public Task<AnalyticsInput> LoadAnalyticsInput(Instant from, Instant to) => Read(async c =>
+    // requests created before `periodEnd` (older open requests and the repeat window need them) and their changes.
+    public Task<AnalyticsInput> LoadAnalyticsInput(Instant periodStart, Instant periodEnd) => Read(async c =>
     {
-        var end = Mapper.ToDb(to);
+        var end = Mapper.ToDb(periodEnd);
         var vehicles = (await c.Vehicles.AsNoTracking().OrderBy(v => v.Id).ToListAsync()).Select(Mapper.ToVehicle).ToList();
         var categories = (await c.Categories.AsNoTracking().OrderBy(k => k.Id).ToListAsync()).Select(Mapper.ToCategory).ToList();
         var requests = (await c.Requests.AsNoTracking().Where(r => r.CreatedAt < end).OrderBy(r => r.Id).ToListAsync())
@@ -745,7 +745,7 @@ public sealed class FleetStore : IFleetStore
         var changes = (await c.StatusChanges.AsNoTracking().Where(s => requestIds.Contains(s.RequestId)).OrderBy(s => s.Id).ToListAsync())
             .Select(Mapper.ToStatusChange)
             .ToList();
-        _ = from;
+        _ = periodStart;
         return new AnalyticsInput(vehicles, requests, changes, categories);
     });
 
