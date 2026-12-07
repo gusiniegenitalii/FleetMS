@@ -60,7 +60,7 @@ public class I18nTests
             var text = Translator.T(Locale.Ru, key);
             foreach (Match match in placeholder.Matches(text))
             {
-                Assert.True(name.IsMatch(match.Value));
+                Assert.Matches(name, match.Value);
             }
 
             var rest = placeholder.Replace(text, string.Empty);
@@ -87,7 +87,7 @@ public class I18nTests
         {
             foreach (Match match in reference.Matches(File.ReadAllText(file)))
             {
-                Assert.True(names.Contains(match.Groups[1].Value), $"{file}: {match.Groups[1].Value}");
+                Assert.Contains(match.Groups[1].Value, names);
             }
         }
     }
