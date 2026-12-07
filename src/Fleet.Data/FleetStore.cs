@@ -516,26 +516,26 @@ public sealed class FleetStore : IFleetStore
             var statuses = filter.Statuses is { Length: > 0 }
                 ? filter.Statuses.ToList()
                 : filter.OpenOnly ? StatusRules.OpenStatuses.ToList() : null;
-            var query = Joined(c);
+            var requests = c.Requests.AsNoTracking();
             if (statuses is not null)
             {
                 var names = statuses.Select(Mapper.ToDb).ToList();
-                query = query.Where(r => names.Contains(r.Status));
+                requests = requests.Where(r => names.Contains(r.Status));
             }
 
             if (filter.Urgency is not null)
             {
                 var urgency = Mapper.ToDb(filter.Urgency.Value);
-                query = query.Where(r => r.Urgency == urgency);
+                requests = requests.Where(r => r.Urgency == urgency);
             }
 
             if (filter.CategoryId is not null)
             {
                 var categoryId = filter.CategoryId.Value;
-                query = query.Where(r => r.CategoryId == categoryId);
+                requests = requests.Where(r => r.CategoryId == categoryId);
             }
 
-            var items = await query.ToListAsync();
+            var items = await Joined(c, requests).ToListAsync();
             var text = PrepareQuery(filter.Query);
             if (text is not null)
             {
@@ -620,7 +620,7 @@ public sealed class FleetStore : IFleetStore
             return null;
         }
 
-        var all = await Joined(c).Where(r => r.VehicleId == vehicleId).ToListAsync();
+        var all = await Joined(c, c.Requests.AsNoTracking().Where(r => r.VehicleId == vehicleId)).ToListAsync();
         var open = all.Where(r => StatusRules.IsOpen(Mapper.ToStatus(r.Status)))
             .OrderBy(r => UrgencyRank(r.Urgency)).ThenBy(r => r.CreatedAt).ThenBy(r => r.Id)
             .Select(ToRequestRow)
@@ -766,56 +766,83 @@ public sealed class FleetStore : IFleetStore
 
     // ---- internals
 
-    private sealed record ListItem(
-        long Id,
-        long VehicleId,
-        long CategoryId,
-        string FleetNumber,
-        string PlateNumber,
-        string Make,
-        string Model,
-        string CategoryName,
-        string Description,
-        string Urgency,
-        string Status,
-        DateTime CreatedAt,
-        DateTime? ClosedAt);
+    private sealed class ListItem
+    {
+        public long Id { get; set; }
 
-    private static IQueryable<ListItem> Joined(FleetDbContext c) =>
-        from r in c.Requests.AsNoTracking()
+        public long VehicleId { get; set; }
+
+        public long CategoryId { get; set; }
+
+        public string FleetNumber { get; set; } = string.Empty;
+
+        public string PlateNumber { get; set; } = string.Empty;
+
+        public string Make { get; set; } = string.Empty;
+
+        public string Model { get; set; } = string.Empty;
+
+        public string CategoryName { get; set; } = string.Empty;
+
+        public string Description { get; set; } = string.Empty;
+
+        public string Urgency { get; set; } = string.Empty;
+
+        public string Status { get; set; } = string.Empty;
+
+        public DateTime CreatedAt { get; set; }
+
+        public DateTime? ClosedAt { get; set; }
+    }
+
+    private static IQueryable<ListItem> Joined(FleetDbContext c, IQueryable<RequestEntity> requests) =>
+        from r in requests
         join v in c.Vehicles.AsNoTracking() on r.VehicleId equals v.Id
         join k in c.Categories.AsNoTracking() on r.CategoryId equals k.Id
-        select new ListItem(
-            r.Id, r.VehicleId, r.CategoryId, v.FleetNumber, v.PlateNumber, v.Make, v.Model, k.Name,
-            r.Description, r.Urgency, r.Status, r.CreatedAt, r.ClosedAt);
+        select new ListItem
+        {
+            Id = r.Id,
+            VehicleId = r.VehicleId,
+            CategoryId = r.CategoryId,
+            FleetNumber = v.FleetNumber,
+            PlateNumber = v.PlateNumber,
+            Make = v.Make,
+            Model = v.Model,
+            CategoryName = k.Name,
+            Description = r.Description,
+            Urgency = r.Urgency,
+            Status = r.Status,
+            CreatedAt = r.CreatedAt,
+            ClosedAt = r.ClosedAt,
+        };
 
     private static IQueryable<ListItem> HistoryQuery(FleetDbContext c, HistoryFilter filter, Instant now)
     {
-        var query = Joined(c);
+        var requests = c.Requests.AsNoTracking();
         if (filter.VehicleId is not null)
         {
             var vehicleId = filter.VehicleId.Value;
-            query = query.Where(r => r.VehicleId == vehicleId);
+            requests = requests.Where(r => r.VehicleId == vehicleId);
         }
 
         if (filter.CategoryId is not null)
         {
             var categoryId = filter.CategoryId.Value;
-            query = query.Where(r => r.CategoryId == categoryId);
+            requests = requests.Where(r => r.CategoryId == categoryId);
         }
 
         if (filter.PeriodDays is not null)
         {
             var since = Mapper.ToDb(now.AddDays(-filter.PeriodDays.Value));
-            query = query.Where(r => r.CreatedAt >= since);
+            requests = requests.Where(r => r.CreatedAt >= since);
         }
 
         if (filter.FinishedOnly)
         {
-            query = query.Where(r => r.Status == "closed" || r.Status == "rejected");
+            requests = requests.Where(r => r.Status == "closed" || r.Status == "rejected");
         }
 
-        return query.OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id);
+        return Joined(c, requests).OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id);
     }
 
     private static RequestRow ToRequestRow(ListItem r) => new(
