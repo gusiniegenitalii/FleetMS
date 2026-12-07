@@ -1,0 +1,152 @@
+using System.Collections.Immutable;
+using System.Reflection;
+using Fleet.Core;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Text;
+
+namespace Fleet.Tests;
+
+// Compiles small fixtures with Roslyn and runs the analyzers that the build uses.
+public class LintRulesTests
+{
+    private const string Banned = "RS0030";
+
+    private const string Skipped = "xUnit1004";
+
+    private static string RepoRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Fleet.sln")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new InvalidOperationException("Fleet.sln was not found above the test output.");
+    }
+
+    private static string PackagesRoot()
+    {
+        var custom = Environment.GetEnvironmentVariable("NUGET_PACKAGES");
+        return string.IsNullOrWhiteSpace(custom)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages")
+            : custom;
+    }
+
+    private static string FindAnalyzerDll(string package, string dll)
+    {
+        var versions = Directory.GetDirectories(Path.Combine(PackagesRoot(), package))
+            .OrderBy(d => Version.TryParse(Path.GetFileName(d), out var v) ? v : new Version(0, 0))
+            .ToList();
+        var path = Path.Combine(versions[^1], "analyzers", "dotnet", "cs", dll);
+        return File.Exists(path) ? path : throw new FileNotFoundException(path);
+    }
+
+    private static IEnumerable<DiagnosticAnalyzer> LoadAnalyzers(string path)
+    {
+        var assembly = Assembly.LoadFrom(path);
+        Type[] types;
+        try
+        {
+            types = assembly.GetTypes();
+        }
+        catch (ReflectionTypeLoadException ex)
+        {
+            types = ex.Types.Where(t => t is not null).ToArray()!;
+        }
+
+        return types
+            .Where(t => !t.IsAbstract && typeof(DiagnosticAnalyzer).IsAssignableFrom(t) && t.GetConstructor(Type.EmptyTypes) is not null)
+            .Select(t => (DiagnosticAnalyzer)Activator.CreateInstance(t)!)
+            .ToList();
+    }
+
+    private static async Task<List<string>> DiagnosticIds(string source)
+    {
+        var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
+            .Split(Path.PathSeparator)
+            .Select(p => (MetadataReference)MetadataReference.CreateFromFile(p))
+            .ToList();
+        var compilation = CSharpCompilation.Create(
+            "Fixture",
+            new[] { CSharpSyntaxTree.ParseText(source) },
+            references,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        var analyzers = LoadAnalyzers(FindAnalyzerDll("microsoft.codeanalysis.bannedapianalyzers", "Microsoft.CodeAnalysis.BannedApiAnalyzers.dll"))
+            .Concat(LoadAnalyzers(FindAnalyzerDll("xunit.analyzers", "xunit.analyzers.dll")))
+            .ToImmutableArray();
+        var options = new AnalyzerOptions(ImmutableArray.Create<AdditionalText>(
+            new TextFile(File.ReadAllText(Path.Combine(RepoRoot(), "BannedSymbols.txt")))));
+        var diagnostics = await compilation.WithAnalyzers(analyzers, options).GetAnalyzerDiagnosticsAsync();
+        return diagnostics.Select(d => d.Id).ToList();
+    }
+
+    [Fact]
+    public async Task Raw_sql_queries_are_reported()
+    {
+        const string source = """
+            using Microsoft.EntityFrameworkCore;
+            public class C { public void M(DbSet<string> set) { _ = set.FromSqlRaw("select 1"); } }
+            """;
+        Assert.Contains(Banned, await DiagnosticIds(source));
+    }
+
+    [Fact]
+    public async Task Raw_sql_commands_are_reported()
+    {
+        const string source = """
+            using Microsoft.EntityFrameworkCore;
+            public class C { public void M(DbContext context) { context.Database.ExecuteSqlRaw("select 1"); } }
+            """;
+        Assert.Contains(Banned, await DiagnosticIds(source));
+    }
+
+    [Fact]
+    public async Task Starting_a_process_from_a_string_is_reported()
+    {
+        const string source = """
+            public class C { public void M() { System.Diagnostics.Process.Start("cmd"); } }
+            """;
+        Assert.Contains(Banned, await DiagnosticIds(source));
+    }
+
+    [Fact]
+    public async Task Skipped_tests_are_reported()
+    {
+        const string source = """
+            public class C { [Xunit.Fact(Skip = "later")] public void T() { } }
+            """;
+        Assert.Contains(Skipped, await DiagnosticIds(source));
+    }
+
+    [Fact]
+    public async Task Safe_constructs_pass()
+    {
+        const string source = """
+            using Microsoft.EntityFrameworkCore;
+            public class C
+            {
+                public void M(DbSet<string> set, DbContext context, string name)
+                {
+                    _ = set.FromSql($"select {name}");
+                    context.Database.ExecuteSql($"select {name}");
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd") { UseShellExecute = true });
+                }
+
+                [Xunit.Fact]
+                public void T() { }
+            }
+            """;
+        var ids = await DiagnosticIds(source);
+        Assert.DoesNotContain(Banned, ids);
+        Assert.DoesNotContain(Skipped, ids);
+    }
+
+    private sealed class TextFile(string text) : AdditionalText
+    {
+        public override string Path => "BannedSymbols.txt";
+
+        public override SourceText? GetText(CancellationToken cancellationToken = default) => SourceText.From(text);
+    }
+}

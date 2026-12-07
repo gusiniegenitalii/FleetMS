@@ -1,16 +1,11 @@
 using Fleet.Core;
+using Fleet.Tests.Helpers;
 
 namespace Fleet.Tests;
 
 public class SettingsRulesTests
 {
-    private static readonly AppSettings Valid = new(
-        new DatabaseSettings("db.local", 5432, "fleet", "fleet_user", "QUJD"),
-        new SheetSettings("sheet-id", "tab", "key.json", "Asia/Novokuznetsk", SheetHeaders.Defaults),
-        "https://forms.example/x?fleet={fleetNumber}",
-        5,
-        4,
-        "Asia/Novokuznetsk");
+    private static readonly AppSettings Valid = Builders.ValidSettings();
 
     [Fact]
     public void Valid_settings_have_no_issues() =>
