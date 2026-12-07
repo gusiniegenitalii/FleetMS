@@ -39,4 +39,17 @@ jobs:
       - name: types
         run: dotnet build -c Release -warnaserror --no-restore
       - name: test
-        run: dotnet test tests/Fleet.Tests -c Release --no-build
+        shell: pwsh
+        run: |
+          $out = dotnet test tests/Fleet.Tests -c Release --no-build 2>&1 | Out-String
+          Write-Output $out
+          if ($LASTEXITCODE -ne 0) {
+            $lines = $out -split "`r?`n"
+            for ($i = 0; $i -lt $lines.Length; $i++) {
+              if ($lines[$i] -match '^\s*Failed ') {
+                $detail = ($lines[$i..([Math]::Min($i + 8, $lines.Length - 1))] | ForEach-Object { $_.Trim() }) -join ' | '
+                Write-Output "::error::$detail"
+              }
+            }
+            exit 1
+          }
