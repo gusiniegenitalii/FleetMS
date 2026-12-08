@@ -1,9 +1,17 @@
 {
   "stryker-config": {
-    "solution": "Fleet.sln",
+    "test-projects": [
+      "tests/Fleet.Tests/Fleet.Tests.csproj"
+    ],
     "project": "Fleet.Core.csproj",
-    "test-projects": ["tests/Fleet.Tests/Fleet.Tests.csproj"],
-    "thresholds": { "high": 90, "low": 80, "break": 80 },
-    "reporters": ["progress", "json"]
+    "thresholds": {
+      "high": 90,
+      "low": 80,
+      "break": 80
+    },
+    "reporters": [
+      "progress",
+      "json"
+    ]
   }
 }

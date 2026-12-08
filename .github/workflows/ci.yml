@@ -180,3 +180,67 @@ jobs:
             git commit -q -m "chore(ci): e2e log"
             git push -f origin HEAD:ci-logs
           }
+  mutation:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: postgres
+        shell: pwsh
+        run: |
+          choco install postgresql17 -y --no-progress
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $service = Get-CimInstance Win32_Service -Filter "Name like 'postgresql%'" | Select-Object -First 1
+          $data = [regex]::Match($service.PathName, '-D\s+"([^"]+)"').Groups[1].Value
+          $hba = Join-Path $data 'pg_hba.conf'
+          (Get-Content $hba) -replace 'scram-sha-256', 'trust' -replace 'md5', 'trust' | Set-Content $hba
+          Restart-Service $service.Name
+          Start-Sleep -Seconds 5
+          "FLEET_TEST_DB=Host=localhost;Port=5432;Username=postgres;Password=unused;Database=postgres" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: restore
+        run: dotnet tool restore
+      - name: stryker
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'mut.log'
+          cmd /c "dotnet stryker --config-file stryker-config.json > ""$log"" 2>&1"
+          $code = $LASTEXITCODE
+          $report = Get-ChildItem StrykerOutput -Recurse -Filter mutation-report.json -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($report) {
+            $json = Get-Content $report.FullName -Raw | ConvertFrom-Json
+            $rows = foreach ($f in $json.files.PSObject.Properties) {
+              foreach ($m in $f.Value.mutants) {
+                if ($m.status -eq 'Survived' -or $m.status -eq 'NoCoverage') {
+                  "$($m.status) $(Split-Path $f.Name -Leaf):$($m.location.start.line) $($m.mutatorName) -> $($m.replacement)"
+                }
+              }
+            }
+            $rows | Out-File -FilePath $log -Append -Encoding utf8
+            $list = @($rows)
+            for ($i = 0; $i -lt [Math]::Min($list.Count, 40); $i += 4) {
+              $chunk = ($list[$i..([Math]::Min($i + 3, $list.Count - 1))]) -join ' || '
+              Write-Output "::error::$chunk"
+            }
+          }
+          Get-Content $log | Select-Object -Last 25 | Write-Output
+          exit $code
+      - name: log
+        if: always()
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'mut.log'
+          if (Test-Path $log) {
+            git config user.name github-actions
+            git config user.email actions@users.noreply.github.com
+            git checkout --orphan ci-logs-mut-tmp
+            git rm -rf . -q
+            Copy-Item $log mut.log
+            git add mut.log
+            git commit -q -m "chore(ci): mutation log"
+            git push -f origin HEAD:ci-logs-mut
+          }
