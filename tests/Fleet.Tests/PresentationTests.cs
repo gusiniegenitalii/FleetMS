@@ -42,4 +42,12 @@ public class PresentationTests
         Assert.Equal(TimeSpan.Zero, now.Offset);
         Assert.InRange(now, before, before.AddMinutes(1));
     }
+
+    [Fact]
+    public void Settings_load_results_compare_by_value()
+    {
+        Assert.Equal(new SettingsLoad(SettingsLoadStatus.Missing, null), new SettingsLoad(SettingsLoadStatus.Missing, null));
+        Assert.NotEqual(new SettingsLoad(SettingsLoadStatus.Missing, null), new SettingsLoad(SettingsLoadStatus.Corrupt, null));
+        Assert.Equal(SettingsLoadStatus.Ok, new SettingsLoad(SettingsLoadStatus.Ok, null).Status);
+    }
 }

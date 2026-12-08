@@ -137,4 +137,13 @@ public class TextTests
         Assert.Throws<ArgumentNullException>(() => Text.Fold(null!));
         Assert.Throws<ArgumentNullException>(() => Text.NormalizePlate(null!));
     }
+
+    [Fact]
+    public void S0A_10_NaturalCompare_treats_characters_around_the_digit_range_as_text()
+    {
+        Assert.True(Text.NaturalCompare("a-1", "a-2") < 0);
+        Assert.True(Text.NaturalCompare("a/1", "a:1") < 0);
+        Assert.True(Text.NaturalCompare("a:1", "a/1") > 0);
+        Assert.True(Text.NaturalCompare("a1", "a-1") != 0);
+    }
 }
