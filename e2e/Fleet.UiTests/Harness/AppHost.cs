@@ -10,15 +10,18 @@ public sealed class AppHost : IDisposable
 {
     private readonly string _directory;
 
-    private AppHost(string directory, string settingsPath, Application application, UIA3Automation automation)
+    private AppHost(string directory, string settingsPath, Process process, Application application, UIA3Automation automation)
     {
         _directory = directory;
+        Process = process;
         SettingsPath = settingsPath;
         Application = application;
         Automation = automation;
     }
 
     public string SettingsPath { get; }
+
+    public Process Process { get; }
 
     public Application Application { get; }
 
@@ -57,7 +60,8 @@ public sealed class AppHost : IDisposable
         var app = FindApp();
         var info = new ProcessStartInfo(app) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(app)! };
         info.Environment["FLEET_SETTINGS_PATH"] = settingsPath;
-        return new AppHost(directory, settingsPath, Application.Launch(info), new UIA3Automation());
+        var process = Process.Start(info) ?? throw new InvalidOperationException("The application did not start.");
+        return new AppHost(directory, settingsPath, process, Application.Attach(process), new UIA3Automation());
     }
 
     public Window MainWindow(TimeSpan? timeout = null) =>
@@ -68,24 +72,19 @@ public sealed class AppHost : IDisposable
     public int CloseAndWait(TimeSpan timeout)
     {
         MainWindow(timeout).Close();
-        var deadline = DateTime.UtcNow + timeout;
-        while (!Application.HasExited && DateTime.UtcNow < deadline)
-        {
-            Thread.Sleep(100);
-        }
-
-        return Application.HasExited ? Application.ExitCode : throw new TimeoutException("The process did not exit.");
+        return Process.WaitForExit(timeout) ? Process.ExitCode : throw new TimeoutException("The process did not exit.");
     }
 
     public void Dispose()
     {
-        if (!Application.HasExited)
+        if (!Process.HasExited)
         {
-            Application.Kill();
+            Process.Kill(entireProcessTree: true);
         }
 
         Application.Dispose();
         Automation.Dispose();
+        Process.Dispose();
         try
         {
             Directory.Delete(_directory, recursive: true);
