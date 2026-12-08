@@ -61,7 +61,7 @@ public sealed class AppHost : IDisposable
         var info = new ProcessStartInfo(app) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(app)! };
         info.Environment["FLEET_SETTINGS_PATH"] = settingsPath;
         var process = Process.Start(info) ?? throw new InvalidOperationException("The application did not start.");
-        return new AppHost(directory, settingsPath, process, Application.Attach(process), new UIA3Automation());
+        return new AppHost(directory, settingsPath, process, Application.Attach(process.Id), new UIA3Automation());
     }
 
     public Window MainWindow(TimeSpan? timeout = null) =>
@@ -86,6 +86,7 @@ public sealed class AppHost : IDisposable
 
         Automation.Dispose();
         Application.Dispose();
+        Process.Dispose();
         try
         {
             Directory.Delete(_directory, recursive: true);
