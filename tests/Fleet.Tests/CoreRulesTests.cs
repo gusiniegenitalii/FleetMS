@@ -117,9 +117,9 @@ public class CoreRulesTests
         Assert.Equal(new VehicleInput("1", "A", "m", "m", null, null), new VehicleInput("1", "A", "m", "m", null, null));
         Assert.Equal(new InsertResult(1, 2), new InsertResult(1, 2));
         Assert.Equal(new SettingsIssue("f", ErrorCode.SettingsInvalid), new SettingsIssue("f", ErrorCode.SettingsInvalid));
-        Assert.Equal(new Page<int>(new[] { 1 }, 1, 1, 1).Total, 1);
-        Assert.Equal(new RequestFilter(null, true, null, null, null, 1).PageNumber, 1);
-        Assert.Equal(new HistoryFilter(null, null, 30, true, 1).PeriodDays, 30);
+        Assert.Equal(1, new Page<int>(new[] { 1 }, 1, 1, 1).Total);
+        Assert.Equal(1, new RequestFilter(null, true, null, null, null, 1).PageNumber);
+        Assert.Equal(30, new HistoryFilter(null, null, 30, true, 1).PeriodDays);
         Assert.NotNull(notification);
         Assert.NotNull(change);
         Assert.NotNull(run);
