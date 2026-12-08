@@ -1005,13 +1005,30 @@ public sealed class FleetStore : IFleetStore
                 await context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_unlock({LockKey})");
             }
         }
-        catch (PostgresException ex) when (ex.SqlState is "28P01" or "28000")
+        catch (Exception ex) when (FindNpgsql(ex) is not null)
         {
-            throw new FleetStoreException(ErrorCode.DatabaseAccessDenied, "The database refused the credentials.", ex);
+            var npgsql = FindNpgsql(ex)!;
+            throw npgsql is PostgresException { SqlState: "28P01" or "28000" }
+                ? new FleetStoreException(ErrorCode.DatabaseAccessDenied, "The database refused the credentials.", npgsql)
+                : new FleetStoreException(ErrorCode.DatabaseUnavailable, "The database is not reachable.", npgsql);
         }
-        catch (NpgsqlException ex)
+    }
+
+    // EF wraps transient connection failures in an InvalidOperationException, so the database error is searched for
+    // along the chain of inner exceptions.
+    private static NpgsqlException? FindNpgsql(Exception exception)
+    {
+        Exception? current = exception;
+        while (current is not null)
         {
-            throw new FleetStoreException(ErrorCode.DatabaseUnavailable, "The database is not reachable.", ex);
+            if (current is NpgsqlException found)
+            {
+                return found;
+            }
+
+            current = current.InnerException;
         }
+
+        return null;
     }
 }
