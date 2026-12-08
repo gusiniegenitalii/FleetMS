@@ -126,3 +126,36 @@ jobs:
             $out -split "`r?`n" | Where-Object { $_ -match 'RuleID|File|Line|Commit|leaks|ERR|WRN' } | Select-Object -First 20 | ForEach-Object { Write-Output "::error::$($_.Trim())" }
             exit 1
           }
+  e2e:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: build
+        shell: pwsh
+        run: |
+          $out = dotnet publish src/Fleet.App -c Release -r win-x64 --self-contained -o artifacts/app 2>&1 | Out-String
+          Write-Output $out
+          if ($LASTEXITCODE -ne 0) {
+            $out -split "`r?`n" | Where-Object { $_ -match 'error' } | Sort-Object -Unique | Select-Object -First 10 | ForEach-Object { Write-Output "::error::$($_.Trim())" }
+            exit 1
+          }
+      - name: e2e
+        shell: pwsh
+        run: |
+          $out = dotnet test e2e/Fleet.UiTests -c Release 2>&1 | Out-String
+          Write-Output $out
+          if ($LASTEXITCODE -ne 0) {
+            $lines = $out -split "`r?`n"
+            $shown = 0
+            for ($i = 0; $i -lt $lines.Length -and $shown -lt 8; $i++) {
+              if ($lines[$i] -match '^\s*Failed ' -or $lines[$i] -match 'error') {
+                $detail = ($lines[$i..([Math]::Min($i + 8, $lines.Length - 1))] | ForEach-Object { $_.Trim() }) -join ' | '
+                Write-Output "::error::$detail"
+                $shown++
+              }
+            }
+            exit 1
+          }

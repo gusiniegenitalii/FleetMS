@@ -52,4 +52,7 @@ hooks:
 
 gate: fmt lint types docs criteria cov
 
-gate-full: gate build
+e2e: build
+    dotnet test e2e/Fleet.UiTests -c Release
+
+gate-full: gate build e2e
