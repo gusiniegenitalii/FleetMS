@@ -171,4 +171,74 @@ public class MapperTests
         }));
         Assert.Equal("from_status", broken.Field);
     }
+
+    [Fact]
+    public void S0A_4_Undefined_values_throw_on_write_for_every_enum()
+    {
+        Assert.Throws<MapperException>(() => Mapper.ToDb((Urgency)9));
+        Assert.Throws<MapperException>(() => Mapper.ToDb((NotificationKind)9));
+    }
+
+    [Fact]
+    public void S0A_4_Every_row_type_maps_to_its_application_type()
+    {
+        var at = new DateTime(2026, 8, 2, 10, 15, 0, DateTimeKind.Utc);
+        var vehicle = Mapper.ToVehicle(new VehicleEntity
+        {
+            Id = 1,
+            FleetNumber = "31",
+            PlateNumber = "A1",
+            Make = "Make",
+            Model = "Model",
+            MileageKm = 5,
+            LastServiceOn = new DateOnly(2026, 8, 1),
+            IsActive = true,
+            CreatedAt = at,
+        });
+        Assert.Equal("31", vehicle.FleetNumber);
+        Assert.Equal(5, vehicle.MileageKm);
+
+        var category = Mapper.ToCategory(new CategoryEntity { Id = 2, Name = "Brakes", IsActive = false });
+        Assert.False(category.IsActive);
+
+        var request = Mapper.ToRequest(new RequestEntity
+        {
+            Id = 3,
+            VehicleId = 1,
+            CategoryId = 2,
+            Description = "d",
+            Urgency = "high",
+            Status = "closed",
+            ImportKey = "k",
+            SourceRow = 2,
+            CreatedAt = at,
+            ImportedAt = at,
+            UpdatedAt = at,
+            ClosedAt = at,
+        });
+        Assert.Equal(Urgency.High, request.Urgency);
+        Assert.Equal(RequestStatus.Closed, request.Status);
+        Assert.NotNull(request.ClosedAt);
+
+        var notification = Mapper.ToNotification(new NotificationEntity { Id = 4, UserId = 1, RequestId = 3, Kind = "stale", CreatedAt = at, ReadAt = at });
+        Assert.Equal(NotificationKind.Stale, notification.Kind);
+        Assert.NotNull(notification.ReadAt);
+
+        var run = Mapper.ToImportRun(new ImportRunEntity { Id = 5, StartedAt = at, FinishedAt = at, RowsRead = 3, ErrorCode = "sheet_unavailable" });
+        Assert.Equal(ErrorCode.SheetUnavailable, run.ErrorCode);
+        Assert.Null(Mapper.ToImportRun(new ImportRunEntity { StartedAt = at, FinishedAt = at }).ErrorCode);
+
+        var credentials = Mapper.ToCredentials(new UserEntity { Id = 6, Login = "a", DisplayName = "A", Role = "mechanic", PasswordHash = "h", CreatedAt = at });
+        Assert.Equal("h", credentials.PasswordHash);
+    }
+
+    [Fact]
+    public void S0A_4_Design_time_factory_builds_a_context_without_connecting()
+    {
+        using var context = new FleetDbContextDesignTimeFactory().CreateDbContext(Array.Empty<string>());
+        Assert.NotNull(context.Users);
+        Assert.NotNull(context.StatusChanges);
+        Assert.NotNull(context.Notifications);
+        Assert.NotNull(context.ImportRuns);
+    }
 }

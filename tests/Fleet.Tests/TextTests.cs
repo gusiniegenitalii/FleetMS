@@ -83,4 +83,58 @@ public class TextTests
         Assert.Equal(5, preview.EnumerateRunes().Count());
         Assert.DoesNotContain('\n', preview);
     }
+
+    [Fact]
+    public void S0A_10_NaturalCompare_handles_equal_and_missing_values()
+    {
+        Assert.Equal(0, Text.NaturalCompare(null, null));
+        Assert.Equal(0, Text.NaturalCompare("a1", new string("a1".AsSpan())));
+        Assert.True(Text.NaturalCompare("a", null) > 0);
+        Assert.True(Text.NaturalCompare(null, "a") < 0);
+    }
+
+    [Fact]
+    public void S0A_10_NaturalCompare_puts_digits_before_letters_and_shorter_before_longer()
+    {
+        Assert.True(Text.NaturalCompare("1", "a") < 0);
+        Assert.True(Text.NaturalCompare("a", "1") > 0);
+        Assert.True(Text.NaturalCompare("ab", "a") > 0);
+        Assert.True(Text.NaturalCompare("a", "ab") < 0);
+        Assert.True(Text.NaturalCompare("b", "a") > 0);
+        Assert.True(Text.NaturalCompare("a2", "a10") < 0);
+        Assert.True(Text.NaturalCompare("a10", "a2") > 0);
+        Assert.True(Text.NaturalCompare("9", "10") < 0);
+        Assert.True(Text.NaturalCompare("A1", "a2") < 0);
+    }
+
+    [Fact]
+    public void S0A_10_NaturalCompare_orders_equal_values_with_leading_zeros_consistently()
+    {
+        Assert.True(Text.NaturalCompare("01", "1") != 0);
+        Assert.Equal(-Math.Sign(Text.NaturalCompare("01", "1")), Math.Sign(Text.NaturalCompare("1", "01")));
+        Assert.Equal(0, Text.NaturalCompare("007", "007"));
+    }
+
+    [Fact]
+    public void S0A_10_PreviewLine_handles_empty_and_blank_text()
+    {
+        Assert.Equal(string.Empty, Text.PreviewLine(null, 10));
+        Assert.Equal(string.Empty, Text.PreviewLine(string.Empty, 10));
+        Assert.Equal(string.Empty, Text.PreviewLine("  \r\n\t ", 10));
+        Assert.Equal("abc", Text.PreviewLine("abc", 3));
+    }
+
+    [Fact]
+    public void S0A_10_PreviewLine_does_not_leave_a_space_before_the_ellipsis()
+    {
+        Assert.Equal("ab\u2026", Text.PreviewLine("ab cd", 4));
+        Assert.Equal("ab \u2026".Replace(" ", string.Empty, StringComparison.Ordinal), Text.PreviewLine("ab  cd", 4));
+    }
+
+    [Fact]
+    public void S0A_10_Null_arguments_are_rejected()
+    {
+        Assert.Throws<ArgumentNullException>(() => Text.Fold(null!));
+        Assert.Throws<ArgumentNullException>(() => Text.NormalizePlate(null!));
+    }
 }

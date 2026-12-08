@@ -83,6 +83,54 @@ public class SettingsRulesTests
         Assert.All(issues, i => Assert.Equal(ErrorCode.SettingsInvalid, i.Code));
     }
 
+    [Fact]
+    public void S0A_13_Missing_sections_are_reported_instead_of_throwing()
+    {
+        var issues = SettingsRules.Validate(Valid with { Database = null!, Sheet = null!, FormUrlTemplate = null! });
+
+        var fields = issues.Select(i => i.Field).ToList();
+        Assert.Contains("database.host", fields);
+        Assert.Contains("database.port", fields);
+        Assert.Contains("database.passwordProtected", fields);
+        Assert.Contains("sheet.spreadsheetId", fields);
+        Assert.Contains("sheet.timeZone", fields);
+        Assert.Contains("sheet.headers", fields);
+        Assert.Contains("form.urlTemplate", fields);
+    }
+
+    [Fact]
+    public void S0A_13_Null_headers_and_blank_sheet_fields_are_reported()
+    {
+        Assert.Equal("sheet.headers", Assert.Single(SettingsRules.Validate(Valid with { Sheet = Valid.Sheet with { Headers = null! } })).Field);
+        foreach (var header in new Func<SheetHeaderNames, SheetHeaderNames>[]
+        {
+            h => h with { Timestamp = " " },
+            h => h with { Vehicle = string.Empty },
+            h => h with { Category = " " },
+            h => h with { Description = string.Empty },
+        })
+        {
+            Assert.Equal("sheet.headers", Assert.Single(SettingsRules.Validate(Valid with { Sheet = Valid.Sheet with { Headers = header(Valid.Sheet.Headers) } })).Field);
+        }
+
+        Assert.Equal("sheet.tabName", Assert.Single(SettingsRules.Validate(Valid with { Sheet = Valid.Sheet with { TabName = " " } })).Field);
+        Assert.Equal("sheet.serviceAccountKeyPath", Assert.Single(SettingsRules.Validate(Valid with { Sheet = Valid.Sheet with { ServiceAccountKeyPath = string.Empty } })).Field);
+        Assert.Equal("sheet.spreadsheetId", Assert.Single(SettingsRules.Validate(Valid with { Sheet = Valid.Sheet with { SpreadsheetId = string.Empty } })).Field);
+        Assert.Equal("database.name", Assert.Single(SettingsRules.Validate(Valid with { Database = Valid.Database with { Name = " " } })).Field);
+        Assert.Equal("database.user", Assert.Single(SettingsRules.Validate(Valid with { Database = Valid.Database with { User = " " } })).Field);
+        Assert.Equal("database.passwordProtected", Assert.Single(SettingsRules.Validate(Valid with { Database = Valid.Database with { PasswordProtected = string.Empty } })).Field);
+    }
+
+    [Fact]
+    public void S0A_13_Templates_with_whitespace_or_without_a_scheme_are_reported()
+    {
+        AssertSingle("form.urlTemplate", Valid with { FormUrlTemplate = "https://forms.example/a b?f={fleetNumber}" });
+        AssertSingle("form.urlTemplate", Valid with { FormUrlTemplate = "not a url {fleetNumber}" });
+        AssertSingle("sheet.timeZone", Valid with { Sheet = Valid.Sheet with { TimeZone = " " } });
+        AssertSingle("display.timeZone", Valid with { DisplayTimeZone = null! });
+        Assert.Throws<ArgumentNullException>(() => SettingsRules.Validate(null!));
+    }
+
     private static void AssertSingle(string field, AppSettings settings)
     {
         var issue = Assert.Single(SettingsRules.Validate(settings));
