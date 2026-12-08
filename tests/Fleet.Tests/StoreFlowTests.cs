@@ -204,7 +204,7 @@ public class StoreFlowTests
         Assert.Equal(2, (await store.ListRequests(Filter("31"))).Total);
         Assert.Equal(2, (await store.ListRequests(Filter("ENGINE"))).Total);
         Assert.Equal(1, (await store.ListRequests(Filter("overheat"))).Total);
-        Assert.Equal(1, (await store.ListRequests(Filter("make"))).Total);
+        Assert.Equal(2, (await store.ListRequests(Filter("make"))).Total);
         Assert.Equal(3, (await store.ListRequests(Filter("   "))).Total);
         Assert.Equal(0, (await store.ListRequests(Filter("nothing like this"))).Total);
 

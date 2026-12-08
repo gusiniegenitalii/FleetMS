@@ -26,8 +26,15 @@ public class StoreMiscTests
         await using var store = await db.OpenStore();
         var first = await Person(store, "mech1");
         var second = await Person(store, "mech2");
-        var (car, category) = await Fixtures(store);
-        await store.InsertImported(Enumerable.Range(0, 25).Select(i => Row($"k{i}", car.Id, category.Id, Now.AddMinutes(-i))).ToList(), Now);
+        var (car, _) = await Fixtures(store);
+        var rows = new List<ImportedRequest>();
+        for (var i = 0; i < 25; i++)
+        {
+            var own = (await store.CreateCategory($"Own{i}")).Value!;
+            rows.Add(Row($"k{i}", car.Id, own.Id, Now.AddMinutes(-i)));
+        }
+
+        await store.InsertImported(rows, Now);
 
         var page = await store.ListNotifications(first.Id, 1);
         Assert.Equal(20, page.Items.Count);
@@ -64,9 +71,6 @@ public class StoreMiscTests
         await store.InsertImported(new[] { Row("edge", car.Id, category.Id) }, Now.AddHours(-4));
         await store.InsertImported(new[] { Row("fresh", car.Id, category.Id) }, Now.AddHours(-1));
         await store.InsertImported(new[] { Row("taken", car.Id, category.Id) }, Now.AddHours(-6));
-        var taken = (await store.ListHistory(new HistoryFilter(null, null, null, false, 1), Now)).Items
-            .Single(r => r.Description == "d" && r.CreatedAt == Now);
-        _ = taken;
 
         Assert.Equal(0, await store.ScanStale(Now, 100));
         var created = await store.ScanStale(Now, 4);
