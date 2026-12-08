@@ -128,6 +128,7 @@ jobs:
           }
   e2e:
     runs-on: windows-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -145,7 +146,7 @@ jobs:
       - name: e2e
         shell: pwsh
         run: |
-          $out = dotnet test e2e/Fleet.UiTests -c Release 2>&1 | Out-String
+          $out = dotnet test e2e/Fleet.UiTests -c Release --blame-hang --blame-hang-timeout 90s --logger "console;verbosity=normal" 2>&1 | Out-String
           Write-Output $out
           if ($LASTEXITCODE -ne 0) {
             $lines = $out -split "`r?`n"
