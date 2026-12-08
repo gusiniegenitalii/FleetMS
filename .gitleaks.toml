@@ -1,0 +1,8 @@
+title = "fleet"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake protected password used as test data"
+regexes = ['''QUJD''']
