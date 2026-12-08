@@ -4,5 +4,5 @@ title = "fleet"
 useDefault = true
 
 [allowlist]
-description = "Fake protected password used as test data"
-regexes = ['''QUJD''']
+description = "Time zone ids and a fake protected password used as test data"
+regexes = ['''Asia/Novokuznetsk''', '''QUJD''']
