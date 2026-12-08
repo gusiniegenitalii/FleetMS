@@ -115,5 +115,10 @@ jobs:
         shell: pwsh
         run: |
           choco install gitleaks -y --no-progress
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          gitleaks detect --source . --redact --no-banner
+          if ($LASTEXITCODE -ne 0) { Write-Output "::error::gitleaks install failed"; exit 1 }
+          $out = gitleaks detect --source . --redact --no-banner 2>&1 | Out-String
+          Write-Output $out
+          if ($LASTEXITCODE -ne 0) {
+            $out -split "`r?`n" | Where-Object { $_ -match 'RuleID|File|Line|Commit|leaks|ERR|WRN' } | Select-Object -First 20 | ForEach-Object { Write-Output "::error::$($_.Trim())" }
+            exit 1
+          }

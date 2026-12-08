@@ -2,6 +2,11 @@ namespace Fleet.Checks;
 
 public static class Program
 {
+    private static readonly string[] SourceFolders = { "src", "tests", "scripts", "e2e" };
+    private static readonly string[] SourceExtensions = { ".cs", ".xaml" };
+    private static readonly string[] TestFolders = { "tests", "e2e" };
+    private static readonly string[] CsExtension = { ".cs" };
+
     public static int Main(string[] args) => Run(args, Console.Out, Console.Error, Directory.GetCurrentDirectory());
 
     // Every command prints its findings and returns 1 when something is wrong.
@@ -60,7 +65,7 @@ public static class Program
     {
         var all = CriteriaCheck.Parse(File.ReadAllText(Path.Combine(root, "tech.md")));
         var scope = CriteriaCheck.Through(all, Option(args, "--through"));
-        var tests = SourceFiles(root, new[] { "tests", "e2e" }, new[] { ".cs" }).Select(File.ReadAllText).ToList();
+        var tests = SourceFiles(root, TestFolders, CsExtension).Select(File.ReadAllText).ToList();
         var missing = CriteriaCheck.Missing(scope, tests);
         foreach (var id in missing)
         {
@@ -124,7 +129,7 @@ public static class Program
 
     private static int RunForbidden(TextWriter output, string root)
     {
-        var files = SourceFiles(root, new[] { "src", "tests", "scripts", "e2e" }, new[] { ".cs", ".xaml" })
+        var files = SourceFiles(root, SourceFolders, SourceExtensions)
             .Select(f => (Path.GetRelativePath(root, f).Replace('\\', '/'), File.ReadAllText(f)));
         var findings = ForbiddenCheck.Scan(files);
         foreach (var finding in findings)

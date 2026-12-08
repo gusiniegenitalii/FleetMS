@@ -8,11 +8,12 @@ public sealed record Threshold(int Lines, int Branches, int Functions);
 
 public sealed record CoverageConfig(Threshold Default, IReadOnlyDictionary<string, Threshold> Packages, IReadOnlyList<string> Skip)
 {
+    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
+
     public static CoverageConfig Parse(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
-        var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-        var raw = JsonSerializer.Deserialize<RawConfig>(json, options) ?? throw new JsonException("The coverage config is empty.");
+        var raw = JsonSerializer.Deserialize<RawConfig>(json, JsonOptions) ?? throw new JsonException("The coverage config is empty.");
         return new CoverageConfig(
             raw.Default ?? throw new JsonException("The coverage config has no default."),
             raw.Packages ?? new Dictionary<string, Threshold>(),
