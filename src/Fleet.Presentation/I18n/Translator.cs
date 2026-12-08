@@ -16,7 +16,7 @@ public static class Translator
         var template = Lookup(locale, key);
         foreach (var (name, value) in values)
         {
-            template = template.Replace("{" + name + "}", Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty, StringComparison.Ordinal);
+            template = template.Replace("{" + name + "}", (value is null ? string.Empty : Convert.ToString(value, CultureInfo.InvariantCulture)!), StringComparison.Ordinal);
         }
 
         return template;
