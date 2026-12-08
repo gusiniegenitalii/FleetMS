@@ -77,14 +77,15 @@ public sealed class AppHost : IDisposable
 
     public void Dispose()
     {
+        // The process is stopped first: disposing the FlaUI application releases the process object.
         if (!Process.HasExited)
         {
             Process.Kill(entireProcessTree: true);
+            Process.WaitForExit(TimeSpan.FromSeconds(5));
         }
 
-        Application.Dispose();
         Automation.Dispose();
-        Process.Dispose();
+        Application.Dispose();
         try
         {
             Directory.Delete(_directory, recursive: true);
