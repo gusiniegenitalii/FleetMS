@@ -94,7 +94,11 @@ jobs:
           $cov = dotnet run --project scripts/Fleet.Checks -c Release --no-build -- coverage 2>&1 | Out-String
           Write-Output $cov
           if ($LASTEXITCODE -ne 0) {
-            $cov -split "`r?`n" | Where-Object { $_ -match '^error:' } | ForEach-Object { Write-Output "::error::$_" }
+            $errs = @($cov -split "`r?`n" | Where-Object { $_ -match '^error:' } | ForEach-Object { $_.Trim() })
+            for ($i = 0; $i -lt [Math]::Min($errs.Count, 40); $i += 4) {
+              $chunk = ($errs[$i..([Math]::Min($i + 3, $errs.Count - 1))]) -join ' || '
+              Write-Output "::error::$chunk"
+            }
             exit 1
           }
   audit:
