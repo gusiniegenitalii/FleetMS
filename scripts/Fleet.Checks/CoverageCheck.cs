@@ -57,6 +57,41 @@ public static class CoverageCheck
         return errors;
     }
 
+    // Where the gaps are: uncovered lines and lines whose branches are only partly taken, per source file.
+    public static IReadOnlyList<string> Uncovered(string coberturaXml, IReadOnlyCollection<string> packages)
+    {
+        ArgumentNullException.ThrowIfNull(coberturaXml);
+        ArgumentNullException.ThrowIfNull(packages);
+        var result = new List<string>();
+        foreach (var package in XDocument.Parse(coberturaXml).Descendants("package"))
+        {
+            var name = (string?)package.Attribute("name") ?? string.Empty;
+            if (!packages.Contains(name, StringComparer.Ordinal))
+            {
+                continue;
+            }
+
+            var byFile = package.Descendants("class")
+                .GroupBy(c => (string?)c.Attribute("filename") ?? "?", StringComparer.Ordinal);
+            foreach (var file in byFile)
+            {
+                var lines = file.SelectMany(c => c.Elements("lines").Elements("line")).ToList();
+                var missed = lines.Where(l => Hits(l) == 0).Select(l => int.Parse((string)l.Attribute("number")!, CultureInfo.InvariantCulture)).Distinct().Order().ToList();
+                var partial = lines
+                    .Where(l => Hits(l) > 0 && string.Equals((string?)l.Attribute("branch"), "True", StringComparison.OrdinalIgnoreCase)
+                        && !((string?)l.Attribute("condition-coverage") ?? string.Empty).StartsWith("100%", StringComparison.Ordinal))
+                    .Select(l => int.Parse((string)l.Attribute("number")!, CultureInfo.InvariantCulture)).Distinct().Order().ToList();
+                if (missed.Count > 0 || partial.Count > 0)
+                {
+                    var path = Path.GetFileName(file.Key.Replace('\\', '/'));
+                    result.Add($"uncovered {name} {path}: lines {string.Join(',', missed)}; partial branches {string.Join(',', partial)}");
+                }
+            }
+        }
+
+        return result;
+    }
+
     private static void Compare(List<string> errors, string package, string kind, int hit, int total, int percent)
     {
         // Integer arithmetic keeps 99 of 100 lines below a 100 percent threshold.

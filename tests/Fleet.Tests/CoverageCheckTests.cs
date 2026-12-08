@@ -135,4 +135,22 @@ public class CoverageCheckTests
         Directory.CreateDirectory(Path.Combine(root, "tests"));
         Assert.Equal(1, Program.Run(new[] { "coverage" }, new StringWriter(), new StringWriter(), root));
     }
+
+    [Fact]
+    public void S0B_4_Lists_the_uncovered_lines_and_partial_branches()
+    {
+        var xml = "<coverage><packages><package name=\"Fleet.Core\"><classes>"
+            + "<class name=\"C\" filename=\"src/Fleet.Core/A.cs\"><lines>"
+            + "<line number=\"1\" hits=\"1\" branch=\"False\"/>"
+            + "<line number=\"2\" hits=\"0\" branch=\"False\"/>"
+            + "<line number=\"3\" hits=\"1\" branch=\"True\" condition-coverage=\"50% (1/2)\"/>"
+            + "<line number=\"4\" hits=\"1\" branch=\"True\" condition-coverage=\"100% (2/2)\"/>"
+            + "</lines></class></classes></package></packages></coverage>";
+
+        var gaps = CoverageCheck.Uncovered(xml, new[] { "Fleet.Core" });
+
+        var gap = Assert.Single(gaps);
+        Assert.Contains("A.cs: lines 2; partial branches 3", gap, StringComparison.Ordinal);
+        Assert.Empty(CoverageCheck.Uncovered(xml, new[] { "Other" }));
+    }
 }

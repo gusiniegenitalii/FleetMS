@@ -118,10 +118,17 @@ public static class Program
                 .FirstOrDefault()
             ?? throw new FileNotFoundException("No Cobertura report found under tests/.");
         var configPath = Option(args, "--config") ?? Path.Combine(root, "coverage-thresholds.json");
-        var errors = CoverageCheck.Check(File.ReadAllText(report), CoverageConfig.Parse(File.ReadAllText(configPath)));
+        var xml = File.ReadAllText(report);
+        var errors = CoverageCheck.Check(xml, CoverageConfig.Parse(File.ReadAllText(configPath)));
         foreach (var message in errors)
         {
             output.WriteLine($"error: {message}");
+        }
+
+        var failing = errors.Select(e => e[..e.IndexOf(':', StringComparison.Ordinal)]).Distinct(StringComparer.Ordinal).ToList();
+        foreach (var gap in CoverageCheck.Uncovered(xml, failing))
+        {
+            output.WriteLine($"error: {gap}");
         }
 
         return errors.Count == 0 ? 0 : 1;
