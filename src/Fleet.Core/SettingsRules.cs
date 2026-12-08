@@ -60,11 +60,9 @@ public static class SettingsRules
             _ = TimeZoneInfo.FindSystemTimeZoneById(id);
             return true;
         }
-        catch (TimeZoneNotFoundException)
-        {
-            return false;
-        }
-        catch (InvalidTimeZoneException)
+#pragma warning disable CA1031 // Any failure to resolve the id, including a broken zone file, means the zone is unknown.
+        catch (Exception)
+#pragma warning restore CA1031
         {
             return false;
         }

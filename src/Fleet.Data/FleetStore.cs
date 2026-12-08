@@ -753,15 +753,8 @@ public sealed class FleetStore : IFleetStore
 
     public async Task<bool> Ping()
     {
-        try
-        {
-            await using var c = new FleetDbContext(_options);
-            return await c.Database.CanConnectAsync();
-        }
-        catch (NpgsqlException)
-        {
-            return false;
-        }
+        await using var c = new FleetDbContext(_options);
+        return await c.Database.CanConnectAsync();
     }
 
     // ---- internals
