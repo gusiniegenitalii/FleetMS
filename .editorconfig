@@ -28,3 +28,7 @@ dotnet_diagnostic.CA1707.severity = none
 
 [src/Fleet.App/**.cs]
 dotnet_diagnostic.CA1515.severity = none
+
+[e2e/**.cs]
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1861.severity = none
