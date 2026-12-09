@@ -137,29 +137,36 @@ public sealed class JsonSettingsStore(ISecretProtector protector, string? path =
         File.Move(temporary, _path, overwrite: true);
     }
 
-    private static AppSettings ToSettings(SettingsDto dto) => new(
-        new DatabaseSettings(
-            dto.Database?.Host ?? string.Empty,
-            dto.Database?.Port ?? 0,
-            dto.Database?.Name ?? string.Empty,
-            dto.Database?.User ?? string.Empty,
-            dto.Database?.PasswordProtected ?? string.Empty),
-        new SheetSettings(
-            dto.Sheet?.SpreadsheetId ?? string.Empty,
-            dto.Sheet?.TabName ?? string.Empty,
-            dto.Sheet?.ServiceAccountKeyPath ?? string.Empty,
-            dto.Sheet?.TimeZone ?? string.Empty,
-            new SheetHeaderNames(
-                dto.Sheet?.Headers?.Timestamp ?? string.Empty,
-                dto.Sheet?.Headers?.Vehicle ?? string.Empty,
-                dto.Sheet?.Headers?.Category ?? string.Empty,
-                dto.Sheet?.Headers?.Description ?? string.Empty,
-                dto.Sheet?.Headers?.Urgency ?? string.Empty,
-                dto.Sheet?.Headers?.Attachment ?? string.Empty)),
-        dto.Form?.UrlTemplate ?? string.Empty,
-        dto.Import?.AutoMinutes ?? 0,
-        dto.Alerts?.StaleHours ?? 0,
-        dto.Display?.TimeZone ?? string.Empty);
+    // A value missing from the file takes its default from tech.md, section 2; required values stay empty
+    // and are reported by SettingsRules.
+    private static AppSettings ToSettings(SettingsDto dto)
+    {
+        var sheetZone = dto.Sheet?.TimeZone ?? string.Empty;
+        var headers = dto.Sheet?.Headers;
+        return new AppSettings(
+            new DatabaseSettings(
+                dto.Database?.Host ?? string.Empty,
+                dto.Database?.Port ?? 5432,
+                dto.Database?.Name ?? string.Empty,
+                dto.Database?.User ?? string.Empty,
+                dto.Database?.PasswordProtected ?? string.Empty),
+            new SheetSettings(
+                dto.Sheet?.SpreadsheetId ?? string.Empty,
+                dto.Sheet?.TabName ?? SheetHeaders.DefaultTabName,
+                dto.Sheet?.ServiceAccountKeyPath ?? string.Empty,
+                sheetZone,
+                new SheetHeaderNames(
+                    headers?.Timestamp ?? SheetHeaders.Defaults.Timestamp,
+                    headers?.Vehicle ?? SheetHeaders.Defaults.Vehicle,
+                    headers?.Category ?? SheetHeaders.Defaults.Category,
+                    headers?.Description ?? SheetHeaders.Defaults.Description,
+                    headers?.Urgency ?? SheetHeaders.Defaults.Urgency,
+                    headers?.Attachment ?? SheetHeaders.Defaults.Attachment)),
+            dto.Form?.UrlTemplate ?? string.Empty,
+            dto.Import?.AutoMinutes ?? 5,
+            dto.Alerts?.StaleHours ?? 4,
+            dto.Display?.TimeZone ?? sheetZone);
+    }
 
     private static SettingsDto ToDto(AppSettings s, string passwordProtected) => new()
     {

@@ -12,6 +12,8 @@ public static class SheetHeaders
         Urgency: "Срочность",
         Attachment: "Фото / Видео неисправности");
 
+    public const string DefaultTabName = "Ответы на форму (1)";
+
     // Order matches Urgency: Low, Medium, High.
     public static readonly IReadOnlyList<string> UrgencyValues = new[] { "Низкая", "Средняя", "Высокая" };
 }

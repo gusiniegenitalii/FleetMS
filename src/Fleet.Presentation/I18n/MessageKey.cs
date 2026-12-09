@@ -35,6 +35,8 @@ public enum MessageKey
     Menu_Analytics,
     Menu_Import,
     Menu_Users,
+    Settings_TestOk,
+    Settings_Saved,
     Error_LoginRequired,
     Error_PasswordRequired,
     Error_LoginFailed,

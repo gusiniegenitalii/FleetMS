@@ -37,6 +37,8 @@ internal static class MessagesRu
         [MessageKey.Menu_Analytics] = "Аналитика",
         [MessageKey.Menu_Import] = "Импорт",
         [MessageKey.Menu_Users] = "Пользователи",
+        [MessageKey.Settings_TestOk] = "Подключение к базе данных успешно.",
+        [MessageKey.Settings_Saved] = "Настройки сохранены.",
         [MessageKey.Error_LoginRequired] = "Введите логин.",
         [MessageKey.Error_PasswordRequired] = "Введите пароль.",
         [MessageKey.Error_LoginFailed] = "Неверный логин или пароль.",
