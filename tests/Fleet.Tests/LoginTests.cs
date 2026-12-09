@@ -314,10 +314,14 @@ public class LoginTests
 
     private sealed class CollectingSink : ILogEventSink
     {
-        private readonly StringWriter _writer = new();
+        private readonly System.Text.StringBuilder _text = new();
 
-        public string Text => _writer.ToString();
+        public string Text => _text.ToString();
 
-        public void Emit(LogEvent logEvent) => new CompactJsonFormatter().Format(logEvent, _writer);
+        public void Emit(LogEvent logEvent)
+        {
+            using var writer = new StringWriter(_text);
+            new CompactJsonFormatter().Format(logEvent, writer);
+        }
     }
 }
