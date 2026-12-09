@@ -208,7 +208,8 @@ jobs:
         shell: pwsh
         run: |
           $log = Join-Path $env:RUNNER_TEMP 'mut.log'
-          cmd /c "dotnet stryker --config-file stryker-config.json > ""$log"" 2>&1"
+          Push-Location tests/Fleet.Tests
+          cmd /c "dotnet stryker --config-file ..\..\stryker-config.json > ""$log"" 2>&1"
           $code = $LASTEXITCODE
           $report = Get-ChildItem StrykerOutput -Recurse -Filter mutation-report.json -ErrorAction SilentlyContinue | Select-Object -First 1
           if ($report) {
@@ -227,6 +228,7 @@ jobs:
               Write-Output "::error::$chunk"
             }
           }
+          Pop-Location
           Get-Content $log | Select-Object -Last 25 | Write-Output
           exit $code
       - name: log

@@ -1,8 +1,5 @@
 {
   "stryker-config": {
-    "test-projects": [
-      "tests/Fleet.Tests/Fleet.Tests.csproj"
-    ],
     "project": "Fleet.Core.csproj",
     "thresholds": {
       "high": 90,

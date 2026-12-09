@@ -39,7 +39,7 @@ build:
     dotnet publish src/Fleet.App -c Release -r win-x64 --self-contained -o artifacts/app
 
 mut:
-    dotnet stryker --config-file stryker-config.json
+    cd tests/Fleet.Tests; dotnet stryker --config-file ../../stryker-config.json
 
 audit:
     dotnet restore --force-evaluate
