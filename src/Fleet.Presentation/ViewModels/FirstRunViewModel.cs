@@ -61,11 +61,19 @@ public sealed class FirstRunViewModel : ViewModelBase
     {
         ArgumentNullException.ThrowIfNull(password);
         LoginError = DisplayNameError = PasswordError = string.Empty;
+        // Each field is checked on its own (the other one gets a valid stand-in) so all errors show at once.
+        var loginCheck = Validation.NewUser(Login, "name", Role.Admin);
+        var nameCheck = Validation.NewUser("valid-login", DisplayName, Role.Admin);
         var user = Validation.NewUser(Login, DisplayName, Role.Admin);
         var secret = Validation.Password(password);
-        if (!user.IsOk)
+        if (!loginCheck.IsOk)
         {
-            Assign(user.Error!.Value);
+            Assign(loginCheck.Error!.Value);
+        }
+
+        if (!nameCheck.IsOk)
+        {
+            Assign(nameCheck.Error!.Value);
         }
 
         if (!secret.IsOk)
