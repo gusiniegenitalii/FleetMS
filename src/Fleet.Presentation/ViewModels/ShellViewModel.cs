@@ -20,8 +20,8 @@ public sealed record MenuEntry(MenuSection Section, string Title);
 // The main window shell: the menu shows only what the role may open, and every command checks the matrix again.
 public sealed class ShellViewModel : ViewModelBase
 {
-    private static readonly IReadOnlyDictionary<MenuSection, (PermissionAction Action, MessageKey Title)> Sections =
-        new Dictionary<MenuSection, (PermissionAction, MessageKey)>
+    private static readonly Dictionary<MenuSection, (PermissionAction Action, MessageKey Title)> Sections =
+        new()
         {
             [MenuSection.Requests] = (PermissionAction.ViewRequests, MessageKey.Menu_Requests),
             [MenuSection.Vehicles] = (PermissionAction.ViewVehicles, MessageKey.Menu_Vehicles),

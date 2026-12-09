@@ -1,5 +1,6 @@
 using System.Windows;
 using Fleet.App.Services;
+using Fleet.Core;
 using Fleet.App.Views;
 using Fleet.Presentation;
 using Fleet.Presentation.ViewModels;
@@ -27,12 +28,18 @@ public partial class App : Application
         services.AddSingleton<IDialogs, WindowsDialogs>();
         services.AddSingleton<IFileSaver, WindowsFileSaver>();
         services.AddSingleton<ILauncher, WindowsLauncher>();
+        services.AddSingleton<Session>();
+        services.AddSingleton<LoginThrottle>();
+        services.AddSingleton<IAuditLog>(_ => new SerilogAuditLog(Log.Logger));
+        services.AddSingleton<WindowNavigator>();
+        services.AddSingleton<INavigator>(provider => provider.GetRequiredService<WindowNavigator>());
         services.AddSingleton<ShellViewModel>();
         _services = services.BuildServiceProvider();
 
         Log.Information("app.start");
-        var window = new MainWindow { DataContext = _services.GetRequiredService<ShellViewModel>() };
-        window.Show();
+        var navigator = _services.GetRequiredService<WindowNavigator>();
+        navigator.Register(WindowKind.Main, () => new MainWindow { DataContext = _services.GetRequiredService<ShellViewModel>() });
+        navigator.Show(WindowKind.Main);
     }
 
     protected override void OnExit(ExitEventArgs e)
