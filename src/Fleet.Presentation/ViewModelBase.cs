@@ -4,6 +4,17 @@ using Fleet.Presentation.I18n;
 
 namespace Fleet.Presentation;
 
+// Ok is true when the command did its work. A false result without an error means the command was ignored:
+// the role may not run it, or the previous command is still running. Nothing changes in that case.
+public readonly record struct CommandResult(bool Ok, ErrorCode? Error)
+{
+    public static CommandResult Success => new(true, null);
+
+    public static CommandResult Ignored => new(false, null);
+
+    public static CommandResult Failed(ErrorCode code) => new(false, code);
+}
+
 public abstract class ViewModelBase : ObservableObject
 {
     public TextAccessor Texts { get; } = new(Locale.Ru);
