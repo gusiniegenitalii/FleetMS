@@ -1,0 +1,21 @@
+<UserControl x:Class="Fleet.App.Controls.LabeledTextBox"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+  </UserControl.Resources>
+  <StackPanel>
+    <StackPanel Orientation="Horizontal">
+      <TextBlock x:Name="LabelBlock" Style="{StaticResource FieldLabelStyle}" Text="{Binding ElementName=Root, Path=Label}" />
+      <TextBlock Style="{StaticResource FieldLabelStyle}" Text=" *" Visibility="{Binding ElementName=Root, Path=IsRequired, Converter={StaticResource BoolToVisibility}}" />
+    </StackPanel>
+    <TextBox x:Name="Input"
+             Text="{Binding ElementName=Root, Path=Text, UpdateSourceTrigger=PropertyChanged}"
+             MaxLength="{Binding ElementName=Root, Path=MaxLength}"
+             AutomationProperties.LabeledBy="{Binding ElementName=LabelBlock}"
+             AutomationProperties.AutomationId="{Binding ElementName=Root, Path=AutomationId}"
+             AutomationProperties.HelpText="{Binding ElementName=Root, Path=Error}"
+             AutomationProperties.IsRequiredForForm="{Binding ElementName=Root, Path=IsRequired}" />
+    <TextBlock Style="{StaticResource FieldErrorStyle}" Text="{Binding ElementName=Root, Path=Error}" />
+  </StackPanel>
+</UserControl>

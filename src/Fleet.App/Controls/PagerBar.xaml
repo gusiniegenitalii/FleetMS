@@ -1,0 +1,9 @@
+<UserControl x:Class="Fleet.App.Controls.PagerBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root">
+  <StackPanel Orientation="Horizontal">
+    <Button x:Name="Previous" Command="{Binding ElementName=Root, Path=PreviousCommand}" AutomationProperties.AutomationId="PagerPrevious" />
+    <TextBlock x:Name="PageText" VerticalAlignment="Center" Margin="8,0,16,0" />
+    <Button x:Name="Next" Command="{Binding ElementName=Root, Path=NextCommand}" AutomationProperties.AutomationId="PagerNext" />
+  </StackPanel>
+</UserControl>

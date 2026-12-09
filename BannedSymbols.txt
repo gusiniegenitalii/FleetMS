@@ -1,0 +1,6 @@
+M:System.Diagnostics.Process.Start(System.String);Pass a ProcessStartInfo and use ArgumentList instead of a command line string
+M:System.Diagnostics.Process.Start(System.String,System.String);Pass a ProcessStartInfo and use ArgumentList instead of a command line string
+P:System.Diagnostics.ProcessStartInfo.Arguments;Use ArgumentList so that no value is parsed as a command line
+M:Microsoft.EntityFrameworkCore.RelationalQueryableExtensions.FromSqlRaw``1(Microsoft.EntityFrameworkCore.DbSet{``0},System.String,System.Object[]);Use FromSql with an interpolated string
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRaw(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Object[]);Use ExecuteSql with an interpolated string
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Object[]);Use ExecuteSqlAsync with an interpolated string

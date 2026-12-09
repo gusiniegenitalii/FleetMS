@@ -1,0 +1,16 @@
+pre-commit:
+  commands:
+    fmt:
+      run: dotnet format --verify-no-changes
+    lint:
+      run: just lint
+
+commit-msg:
+  commands:
+    message:
+      run: dotnet run --project scripts/Fleet.Checks -- check-commit-msg {1}
+
+pre-push:
+  commands:
+    gate:
+      run: just gate

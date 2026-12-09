@@ -1,0 +1,8 @@
+title = "fleet"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Time zone ids and a fake protected password used as test data"
+regexes = ['''Asia/Novokuznetsk''', '''QUJD''']

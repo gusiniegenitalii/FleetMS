@@ -1,0 +1,6 @@
+<UserControl x:Class="Fleet.App.Controls.Notice"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Border x:Name="Frame" BorderThickness="4,1,1,1" Padding="10,8" Background="{StaticResource SurfaceBrush}">
+    <TextBlock x:Name="Message" TextWrapping="Wrap" />
+  </Border>
+</UserControl>

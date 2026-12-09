@@ -1,0 +1,11 @@
+bin/
+obj/
+TestResults/
+artifacts/
+coverage/
+.vs/
+.idea/
+*.user
+settings.json
+service-account*.json
+*.pfx
