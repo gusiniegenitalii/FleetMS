@@ -1,3 +1,4 @@
+using System.Reflection;
 using Fleet.Core;
 using Fleet.Data;
 using Fleet.Presentation;
@@ -242,19 +243,49 @@ public class LoginTests
     }
 
     [Fact]
-    public async Task S1_6_A_taken_login_is_reported_on_the_login_field()
+    public async Task S1_6_A_login_taken_in_a_race_is_reported_on_the_login_field()
     {
         await using var rig = await Rig.Create();
-        var model = new FirstRunViewModel(rig.Store, rig.Clock, rig.Navigator, rig.Audit) { Login = "boss", DisplayName = "Boss" };
         await rig.AddUser("boss", Role.Mechanic);
+        var racing = DispatchProxy.Create<IFleetStore, OverrideProxy>();
+        var proxy = (OverrideProxy)(object)racing;
+        proxy.Target = rig.Store;
+        proxy.Overrides["CountUsers"] = _ => Task.FromResult(0);
+        var model = new FirstRunViewModel(racing, rig.Clock, rig.Navigator, rig.Audit) { Login = "boss", DisplayName = "Boss" };
+        var cleared = 0;
+        model.PasswordCleared += (_, _) => cleared++;
 
         Assert.False(await model.Create(Password));
 
-        Assert.Equal(Single(await rig.Store.ListUsers()).Role, Role.Mechanic);
+        Assert.Equal(Text(ErrorCode.LoginTaken), model.LoginError);
+        Assert.Equal(1, cleared);
+        Assert.Equal(Role.Mechanic, Assert.Single(await rig.Store.ListUsers()).Role);
         Assert.Empty(rig.Audit.Events);
     }
 
-    private static T Single<T>(IReadOnlyList<T> items) => Assert.Single(items);
+    public class OverrideProxy : DispatchProxy
+    {
+        public IFleetStore Target { get; set; } = null!;
+
+        public Dictionary<string, Func<object?[]?, object?>> Overrides { get; } = new();
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            if (Overrides.TryGetValue(targetMethod!.Name, out var replacement))
+            {
+                return replacement(args);
+            }
+
+            try
+            {
+                return targetMethod.Invoke(Target, args);
+            }
+            catch (TargetInvocationException ex)
+            {
+                throw ex.InnerException!;
+            }
+        }
+    }
 
     [Fact]
     public async Task S1_12_The_audit_log_holds_events_and_user_ids_but_never_the_typed_secrets()
