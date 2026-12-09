@@ -129,8 +129,6 @@ jobs:
   e2e:
     runs-on: windows-latest
     timeout-minutes: 12
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -165,26 +163,9 @@ jobs:
             }
             exit 1
           }
-      - name: log
-        if: always()
-        shell: pwsh
-        run: |
-          $log = Join-Path $env:RUNNER_TEMP 'e2e.log'
-          if (Test-Path $log) {
-            git config user.name github-actions
-            git config user.email actions@users.noreply.github.com
-            git checkout --orphan ci-logs-tmp
-            git rm -rf . -q
-            Copy-Item $log e2e.log
-            git add e2e.log
-            git commit -q -m "chore(ci): e2e log"
-            git push -f origin HEAD:ci-logs
-          }
   mutation:
     runs-on: windows-latest
     timeout-minutes: 45
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -231,18 +212,3 @@ jobs:
           Pop-Location
           Get-Content $log | Select-Object -Last 25 | Write-Output
           exit $code
-      - name: log
-        if: always()
-        shell: pwsh
-        run: |
-          $log = Join-Path $env:RUNNER_TEMP 'mut.log'
-          if (Test-Path $log) {
-            git config user.name github-actions
-            git config user.email actions@users.noreply.github.com
-            git checkout --orphan ci-logs-mut-tmp
-            git rm -rf . -q
-            Copy-Item $log mut.log
-            git add mut.log
-            git commit -q -m "chore(ci): mutation log"
-            git push -f origin HEAD:ci-logs-mut
-          }
