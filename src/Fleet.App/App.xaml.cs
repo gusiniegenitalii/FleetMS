@@ -1,7 +1,7 @@
 using System.Windows;
 using Fleet.App.Services;
-using Fleet.Core;
 using Fleet.App.Views;
+using Fleet.Core;
 using Fleet.Presentation;
 using Fleet.Presentation.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
