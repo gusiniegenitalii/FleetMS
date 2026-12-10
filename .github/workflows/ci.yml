@@ -134,6 +134,18 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
+      - name: postgres
+        shell: pwsh
+        run: |
+          choco install postgresql17 -y --no-progress
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $service = Get-CimInstance Win32_Service -Filter "Name like 'postgresql%'" | Select-Object -First 1
+          $data = [regex]::Match($service.PathName, '-D\s+"([^"]+)"').Groups[1].Value
+          $hba = Join-Path $data 'pg_hba.conf'
+          (Get-Content $hba) -replace 'scram-sha-256', 'trust' -replace 'md5', 'trust' | Set-Content $hba
+          Restart-Service $service.Name
+          Start-Sleep -Seconds 5
+          "FLEET_TEST_DB=Host=localhost;Port=5432;Username=postgres;Password=unused;Database=postgres" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: build
         shell: pwsh
         run: |

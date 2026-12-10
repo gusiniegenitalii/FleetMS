@@ -1,0 +1,129 @@
+using FlaUI.Core.AutomationElements;
+using Fleet.Data;
+using Fleet.Presentation;
+using Fleet.Presentation.I18n;
+using Fleet.UiTests.Harness;
+
+namespace Fleet.UiTests;
+
+public class AccessibilityTests
+{
+    private const string Password = "correct horse battery";
+
+    private static void AssertControls(Window window, params string[] automationIds)
+    {
+        foreach (var id in automationIds)
+        {
+            var element = Ui.Find(window, id);
+            Assert.False(string.IsNullOrWhiteSpace(element.Name), $"{id} has no accessible name.");
+        }
+    }
+
+    private static async Task<AppHost> StartSignedInAdmin(TestDatabase db)
+    {
+        await using (var store = await FleetStore.Open(db.ConnectionString()))
+        {
+            await store.CreateUser(new Fleet.Core.NewUser("boss", "Boss", Fleet.Core.Role.Admin), Passwords.Hash(Password), DateTimeOffset.UtcNow);
+        }
+
+        var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), db.Password));
+        var login = host.WaitWindow("LoginWindow");
+        Ui.Type(login, "LoginField", "boss");
+        Ui.Type(login, "PasswordField", Password);
+        Ui.Click(login, "SignInButton");
+        host.WaitWindow("MainWindow");
+        return host;
+    }
+
+    [Fact]
+    public void S1_13_The_settings_window_names_all_its_controls()
+    {
+        using var host = AppHost.Start();
+
+        var window = host.WaitWindow("SettingsWindow");
+
+        AssertControls(
+            window,
+            "HostField", "PortField", "DatabaseNameField", "UserField", "DatabasePasswordField", "SpreadsheetIdField",
+            "TabNameField", "KeyPathField", "SheetTimeZoneField", "HeaderTimestampField", "HeaderVehicleField",
+            "HeaderCategoryField", "HeaderDescriptionField", "HeaderUrgencyField", "HeaderAttachmentField",
+            "FormUrlTemplateField", "AutoMinutesField", "StaleHoursField", "DisplayTimeZoneField", "TestDatabaseButton",
+            "SaveButton", "CloseButton");
+    }
+
+    [Fact]
+    public void S1_13_The_settings_window_links_every_error_to_its_field()
+    {
+        using var host = AppHost.Start();
+        var window = host.WaitWindow("SettingsWindow");
+
+        Ui.Click(window, "SaveButton");
+
+        var expected = Translator.T(Locale.Ru, MessageKey.Error_SettingsInvalid);
+        Assert.True(Ui.WaitFor(() => Ui.HelpText(Ui.Find(window, "HostField")) == expected));
+        Assert.Equal(expected, Ui.HelpText(Ui.Find(window, "SpreadsheetIdField")));
+        Assert.Equal(expected, Ui.HelpText(Ui.Find(window, "FormUrlTemplateField")));
+        Assert.Equal(expected, Ui.HelpText(Ui.Find(window, "DatabasePasswordField")));
+    }
+
+    [Fact]
+    public void S1_13_The_first_run_window_names_its_controls_and_links_errors_to_fields()
+    {
+        using var db = TestDatabase.Create();
+        using var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), db.Password));
+        var window = host.WaitWindow("FirstRunWindow");
+        AssertControls(window, "LoginField", "DisplayNameField", "PasswordField", "CreateButton");
+
+        Ui.Click(window, "CreateButton");
+
+        Assert.True(Ui.WaitFor(() => !string.IsNullOrEmpty(Ui.HelpText(Ui.Find(window, "LoginField")))));
+        Assert.Equal(Translator.T(Locale.Ru, MessageKey.Error_LoginRequired), Ui.HelpText(Ui.Find(window, "LoginField")));
+        Assert.Equal(Translator.T(Locale.Ru, MessageKey.Error_DisplayNameRequired), Ui.HelpText(Ui.Find(window, "DisplayNameField")));
+        Assert.Equal(Translator.T(Locale.Ru, MessageKey.Error_PasswordRequired), Ui.HelpText(Ui.Find(window, "PasswordField")));
+    }
+
+    [Fact]
+    public async Task S1_13_The_login_window_names_its_controls_and_announces_errors()
+    {
+        using var db = TestDatabase.Create();
+        await using (var store = await FleetStore.Open(db.ConnectionString()))
+        {
+            await store.CreateUser(new Fleet.Core.NewUser("boss", "Boss", Fleet.Core.Role.Admin), Passwords.Hash(Password), DateTimeOffset.UtcNow);
+        }
+
+        using var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), db.Password));
+        var window = host.WaitWindow("LoginWindow");
+        AssertControls(window, "LoginField", "PasswordField", "SignInButton", "OpenSettingsButton");
+
+        Ui.Type(window, "LoginField", "boss");
+        Ui.Type(window, "PasswordField", "wrong password here");
+        Ui.Click(window, "SignInButton");
+
+        var expected = Translator.T(Locale.Ru, MessageKey.Error_LoginFailed);
+        Assert.True(Ui.WaitFor(() => Ui.Find(window, "LoginError").Name.Contains(expected, StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task S1_13_The_users_view_and_the_edit_dialog_name_their_controls()
+    {
+        using var db = TestDatabase.Create();
+        using var host = await StartSignedInAdmin(db);
+        var main = host.WaitWindow("MainWindow");
+
+        Ui.Find(main, "MainMenu").FindFirstDescendant(cf => cf.ByName(Translator.T(Locale.Ru, MessageKey.Menu_Users)))!.Click();
+        Assert.True(Ui.WaitFor(() => Ui.Find(main, "UsersGrid").IsOffscreen == false));
+        AssertControls(main, "CreateUserButton", "EditUserButton", "ActivateUserButton", "DeactivateUserButton", "UsersGrid", "SignOutButton");
+
+        Ui.Click(main, "CreateUserButton");
+        var dialog = host.WaitWindow("UserEditDialog");
+        AssertControls(dialog, "LoginField", "DisplayNameField", "RoleField", "PasswordField", "SaveButton", "CancelButton");
+
+        Ui.Click(dialog, "SaveButton");
+
+        Assert.True(Ui.WaitFor(() => !string.IsNullOrEmpty(Ui.HelpText(Ui.Find(dialog, "LoginField")))));
+        Assert.Equal(Translator.T(Locale.Ru, MessageKey.Error_LoginRequired), Ui.HelpText(Ui.Find(dialog, "LoginField")));
+        Assert.Equal(Translator.T(Locale.Ru, MessageKey.Error_DisplayNameRequired), Ui.HelpText(Ui.Find(dialog, "DisplayNameField")));
+        Assert.Equal(Translator.T(Locale.Ru, MessageKey.Error_RoleInvalid), Ui.HelpText(Ui.Find(dialog, "RoleField")));
+        Assert.Equal(Translator.T(Locale.Ru, MessageKey.Error_PasswordRequired), Ui.HelpText(Ui.Find(dialog, "PasswordField")));
+    }
+}
