@@ -14,7 +14,7 @@ public class KeyboardTests
     public void S1_13_Tab_moves_through_the_first_run_fields_in_reading_order()
     {
         using var db = TestDatabase.Create();
-        using var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), db.Password));
+        using var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), TestDatabase.Password));
         var window = host.WaitWindow("FirstRunWindow");
         Ui.Focus(window, "LoginField");
 
@@ -32,7 +32,7 @@ public class KeyboardTests
     public void S1_13_Enter_presses_the_default_button_of_the_first_run_window()
     {
         using var db = TestDatabase.Create();
-        using var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), db.Password));
+        using var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), TestDatabase.Password));
         var window = host.WaitWindow("FirstRunWindow");
         Ui.Focus(window, "LoginField");
 
@@ -64,7 +64,7 @@ public class KeyboardTests
             await store.CreateUser(new Fleet.Core.NewUser("boss", "Boss", Fleet.Core.Role.Admin), Passwords.Hash(Password), DateTimeOffset.UtcNow);
         }
 
-        using var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), db.Password));
+        using var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), TestDatabase.Password));
         var login = host.WaitWindow("LoginWindow");
         Ui.Type(login, "LoginField", "boss");
         Ui.Type(login, "PasswordField", Password);

@@ -26,7 +26,7 @@ public class AccessibilityTests
             await store.CreateUser(new Fleet.Core.NewUser("boss", "Boss", Fleet.Core.Role.Admin), Passwords.Hash(Password), DateTimeOffset.UtcNow);
         }
 
-        var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), db.Password));
+        var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), TestDatabase.Password));
         var login = host.WaitWindow("LoginWindow");
         Ui.Type(login, "LoginField", "boss");
         Ui.Type(login, "PasswordField", Password);
@@ -70,7 +70,7 @@ public class AccessibilityTests
     public void S1_13_The_first_run_window_names_its_controls_and_links_errors_to_fields()
     {
         using var db = TestDatabase.Create();
-        using var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), db.Password));
+        using var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), TestDatabase.Password));
         var window = host.WaitWindow("FirstRunWindow");
         AssertControls(window, "LoginField", "DisplayNameField", "PasswordField", "CreateButton");
 
@@ -91,7 +91,7 @@ public class AccessibilityTests
             await store.CreateUser(new Fleet.Core.NewUser("boss", "Boss", Fleet.Core.Role.Admin), Passwords.Hash(Password), DateTimeOffset.UtcNow);
         }
 
-        using var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), db.Password));
+        using var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), TestDatabase.Password));
         var window = host.WaitWindow("LoginWindow");
         AssertControls(window, "LoginField", "PasswordField", "SignInButton", "OpenSettingsButton");
 

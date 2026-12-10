@@ -16,7 +16,7 @@ public sealed class TestDatabase : IDisposable
 
     public string Name { get; }
 
-    public string Password => "unused";
+    public const string Password = "unused";
 
     public static TestDatabase Create()
     {

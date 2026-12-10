@@ -13,7 +13,7 @@ public class FirstRunTests
     public void S1_6_The_first_run_creates_an_administrator_who_signs_in_and_out()
     {
         using var db = TestDatabase.Create();
-        using var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), db.Password));
+        using var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), TestDatabase.Password));
 
         var first = host.WaitWindow("FirstRunWindow");
         Ui.Type(first, "LoginField", "boss");
@@ -46,7 +46,7 @@ public class FirstRunTests
             await store.CreateUser(new Fleet.Core.NewUser("boss", "Boss", Fleet.Core.Role.Admin), Passwords.Hash(Password), DateTimeOffset.UtcNow);
         }
 
-        using var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), db.Password));
+        using var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), TestDatabase.Password));
 
         host.WaitWindow("LoginWindow");
         Assert.False(host.HasWindow("FirstRunWindow"));
