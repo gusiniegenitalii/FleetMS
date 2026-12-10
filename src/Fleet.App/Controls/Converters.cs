@@ -1,0 +1,28 @@
+using System.Globalization;
+using System.Windows.Data;
+using Fleet.Core;
+using Fleet.Presentation.I18n;
+
+namespace Fleet.App.Controls;
+
+public sealed class RoleTitleConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value switch
+    {
+        Role.Admin => Translator.T(Locale.Ru, MessageKey.Role_Admin),
+        Role.Mechanic => Translator.T(Locale.Ru, MessageKey.Role_Mechanic),
+        _ => string.Empty,
+    };
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+public sealed class ActiveTitleConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        Translator.T(Locale.Ru, value is true ? MessageKey.Users_Yes : MessageKey.Users_No);
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}

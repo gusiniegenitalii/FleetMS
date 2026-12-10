@@ -2,6 +2,7 @@ using System.Windows;
 using Fleet.App.Services;
 using Fleet.App.Views;
 using Fleet.Core;
+using Fleet.Data;
 using Fleet.Presentation;
 using Fleet.Presentation.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,6 +13,9 @@ namespace Fleet.App;
 public partial class App : Application
 {
     private ServiceProvider? _services;
+    private StartupFlow? _startup;
+    private WindowNavigator? _navigator;
+    private AppState? _state;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -30,16 +34,37 @@ public partial class App : Application
         services.AddSingleton<ILauncher, WindowsLauncher>();
         services.AddSingleton<Session>();
         services.AddSingleton<LoginThrottle>();
+        services.AddSingleton<AppState>();
         services.AddSingleton<IAuditLog>(_ => new SerilogAuditLog(Log.Logger));
         services.AddSingleton<WindowNavigator>();
         services.AddSingleton<INavigator>(provider => provider.GetRequiredService<WindowNavigator>());
-        services.AddSingleton<ShellViewModel>();
         _services = services.BuildServiceProvider();
 
+        var session = _services.GetRequiredService<Session>();
+        var throttle = _services.GetRequiredService<LoginThrottle>();
+        var clock = _services.GetRequiredService<IClock>();
+        var audit = _services.GetRequiredService<IAuditLog>();
+        var protector = _services.GetRequiredService<ISecretProtector>();
+        var settings = _services.GetRequiredService<ISettingsStore>();
+        var state = _state = _services.GetRequiredService<AppState>();
+        var navigator = _navigator = _services.GetRequiredService<WindowNavigator>();
+        Func<string, Task<IFleetStore>> openStore = async connection => await FleetStore.Open(connection);
+
+        navigator.Register(WindowKind.Settings, () =>
+        {
+            var model = new SettingsViewModel(session, state, settings, protector, audit, openStore);
+            return new SettingsWindow(() => _ = OnSettingsSaved(model)) { DataContext = model };
+        });
+        navigator.Register(WindowKind.FirstRun, () =>
+            new FirstRunWindow { DataContext = new FirstRunViewModel(state.Store!, clock, navigator, audit) });
+        navigator.Register(WindowKind.Login, () =>
+            new LoginWindow { DataContext = new LoginViewModel(state.Store!, session, throttle, clock, navigator, audit) });
+        navigator.Register(WindowKind.Main, () =>
+            new MainWindow(new ShellViewModel(session, navigator, audit), new UsersViewModel(session, state.Store!, clock, audit)));
+
+        _startup = new StartupFlow(settings, protector, openStore, navigator, state);
         Log.Information("app.start");
-        var navigator = _services.GetRequiredService<WindowNavigator>();
-        navigator.Register(WindowKind.Main, () => new MainWindow { DataContext = _services.GetRequiredService<ShellViewModel>() });
-        navigator.Show(WindowKind.Main);
+        _ = RunStartup();
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -48,5 +73,35 @@ public partial class App : Application
         Log.CloseAndFlush();
         _services?.Dispose();
         base.OnExit(e);
+    }
+
+    private async Task<StartupResult?> RunStartup()
+    {
+        try
+        {
+            return await _startup!.Run();
+        }
+        catch (Exception ex)
+        {
+            // An unexpected failure must not leave the user without a window: fall back to the settings window.
+            Log.Error("startup failed {ExceptionType}", ex.GetType().Name);
+            _navigator!.Show(WindowKind.Settings);
+            return null;
+        }
+    }
+
+    // After the settings were saved while the database was not connected, the start sequence continues.
+    private async Task OnSettingsSaved(SettingsViewModel model)
+    {
+        if (_state!.Store is not null)
+        {
+            return;
+        }
+
+        var result = await RunStartup();
+        if (result is { Step: StartupStep.Settings, Error: { } code })
+        {
+            model.ShowError(code);
+        }
     }
 }

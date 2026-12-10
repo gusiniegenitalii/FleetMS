@@ -1,6 +1,9 @@
 using Fleet.Core;
+using Fleet.Presentation.I18n;
 
 namespace Fleet.Presentation.ViewModels;
+
+public sealed record RoleOption(Role Role, string Title);
 
 // The create and edit dialog. Each invalid field gets its own message; the typed values stay.
 public sealed class UserEditViewModel : ViewModelBase
@@ -26,6 +29,9 @@ public sealed class UserEditViewModel : ViewModelBase
 
     public bool IsNew => _existing is null;
 
+    // A new user needs a password; an existing one may keep the old.
+    public string PasswordLabel => Translator.T(Locale.Ru, IsNew ? MessageKey.Field_Password : MessageKey.UserEdit_NewPassword);
+
     // The roles the dialog offers; a value outside this list cannot be chosen.
     public IReadOnlyList<Role> Roles { get; } = Enum.GetValues<Role>();
 
@@ -41,10 +47,27 @@ public sealed class UserEditViewModel : ViewModelBase
         set => SetProperty(ref _displayName, value);
     }
 
+    public IReadOnlyList<RoleOption> RoleOptions { get; } = Enum.GetValues<Role>()
+        .Select(r => new RoleOption(r, Translator.T(Locale.Ru, r == Core.Role.Admin ? MessageKey.Role_Admin : MessageKey.Role_Mechanic)))
+        .ToList();
+
     public Role? Role
     {
         get => _role;
-        set => SetProperty(ref _role, value);
+        set
+        {
+            if (SetProperty(ref _role, value))
+            {
+                OnPropertyChanged(nameof(SelectedRole));
+            }
+        }
+    }
+
+    // What the role combo box binds to: the role with its display title.
+    public RoleOption? SelectedRole
+    {
+        get => RoleOptions.FirstOrDefault(o => o.Role == _role);
+        set => Role = value?.Role;
     }
 
     public string LoginError

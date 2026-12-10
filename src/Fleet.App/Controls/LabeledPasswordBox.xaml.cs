@@ -38,6 +38,8 @@ public partial class LabeledPasswordBox : UserControl
         set => SetValue(AutomationIdProperty, value);
     }
 
+    public void FocusInput() => Input.Focus();
+
     public string ReadPassword() => Input.Password;
 
     public void Clear() => Input.Clear();

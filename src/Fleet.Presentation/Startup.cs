@@ -107,12 +107,14 @@ public sealed class StartupFlow
     private StartupResult Open(StartupStep step, ErrorCode? error)
     {
         _state.StartupError = error;
-        _navigator.Show(step switch
+        var window = step switch
         {
             StartupStep.Settings => WindowKind.Settings,
             StartupStep.FirstRun => WindowKind.FirstRun,
             _ => WindowKind.Login,
-        });
+        };
+        _navigator.Show(window);
+        _navigator.CloseAllExcept(window);
         return new StartupResult(step, error);
     }
 }

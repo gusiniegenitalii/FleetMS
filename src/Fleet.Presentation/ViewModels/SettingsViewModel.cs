@@ -79,8 +79,12 @@ public sealed class SettingsViewModel : ViewModelBase
         }
     }
 
-    // Anyone may fill the settings while none are valid yet; afterwards only an administrator.
-    public bool CanEdit => _state.Settings is null || _session.Can(PermissionAction.ManageSettings);
+    // Anyone may fill the settings while the application has no database connection (nobody can sign in then);
+    // once it is connected, only an administrator may change them.
+    public bool CanEdit => _state.Store is null || _session.Can(PermissionAction.ManageSettings);
+
+    // Shows a problem found after saving, for example a database that cannot be reached.
+    public void ShowError(ErrorCode code) => Fail(code);
 
     public bool IsBusy
     {

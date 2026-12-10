@@ -77,6 +77,9 @@ public sealed class LoginViewModel : ViewModelBase
         return true;
     }
 
+    // The settings window may be opened from the login window; it decides who may edit.
+    public void OpenSettings() => _navigator.Show(WindowKind.Settings);
+
     private bool Reject(ErrorCode code, long? userId, bool record)
     {
         ErrorText = Message(code);

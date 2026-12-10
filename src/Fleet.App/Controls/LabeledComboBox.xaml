@@ -11,6 +11,7 @@
     </StackPanel>
     <ComboBox x:Name="Input"
               ItemsSource="{Binding ElementName=Root, Path=Items}"
+              DisplayMemberPath="{Binding ElementName=Root, Path=DisplayMemberPath}"
               SelectedItem="{Binding ElementName=Root, Path=SelectedItem}"
               AutomationProperties.LabeledBy="{Binding ElementName=LabelBlock}"
               AutomationProperties.AutomationId="{Binding ElementName=Root, Path=AutomationId}"

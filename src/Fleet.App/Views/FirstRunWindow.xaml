@@ -1,0 +1,19 @@
+<Window x:Class="Fleet.App.Views.FirstRunWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:Fleet.App.Controls"
+        Title="{Binding Texts[FirstRun_Title]}"
+        AutomationProperties.AutomationId="FirstRunWindow"
+        Width="460" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen">
+  <StackPanel Margin="24">
+    <c:PageTitle Text="{Binding Texts[FirstRun_Title]}" />
+    <TextBlock Text="{Binding Texts[FirstRun_Intro]}" TextWrapping="Wrap" Margin="0,0,0,12" />
+    <c:LabeledTextBox x:Name="LoginBox" Label="{Binding Texts[Field_Login]}" Text="{Binding Login}" Error="{Binding LoginError}"
+                      IsRequired="True" AutomationId="LoginField" Margin="0,0,0,12" />
+    <c:LabeledTextBox Label="{Binding Texts[Field_DisplayName]}" Text="{Binding DisplayName}" Error="{Binding DisplayNameError}"
+                      IsRequired="True" AutomationId="DisplayNameField" Margin="0,0,0,12" />
+    <c:LabeledPasswordBox x:Name="PasswordBox" Label="{Binding Texts[Field_Password]}" Error="{Binding PasswordError}"
+                          AutomationId="PasswordField" Margin="0,0,0,12" />
+    <Button Content="{Binding Texts[FirstRun_Create]}" IsDefault="True" Click="OnCreate" HorizontalAlignment="Left"
+            AutomationProperties.AutomationId="CreateButton" />
+  </StackPanel>
+</Window>

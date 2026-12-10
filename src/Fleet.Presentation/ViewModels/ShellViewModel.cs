@@ -53,6 +53,19 @@ public sealed class ShellViewModel : ViewModelBase
         .Select(entry => new MenuEntry(entry.Key, Translator.T(Locale.Ru, entry.Value.Title)))
         .ToList();
 
+    // What the menu list binds to: choosing an entry opens its section.
+    public MenuEntry? SelectedEntry
+    {
+        get => Menu.FirstOrDefault(e => e.Section == _currentSection);
+        set
+        {
+            if (value is not null)
+            {
+                Navigate(value.Section);
+            }
+        }
+    }
+
     public MenuSection? CurrentSection
     {
         get => _currentSection;
@@ -68,6 +81,7 @@ public sealed class ShellViewModel : ViewModelBase
         }
 
         CurrentSection = section;
+        OnPropertyChanged(nameof(SelectedEntry));
         return true;
     }
 
