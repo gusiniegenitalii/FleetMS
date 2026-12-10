@@ -15,7 +15,7 @@
       <Button Content="{Binding Texts[Users_Deactivate]}" Click="OnDeactivate" AutomationProperties.AutomationId="DeactivateUserButton" />
     </StackPanel>
     <DataGrid x:Name="Grid" ItemsSource="{Binding Users}" AutoGenerateColumns="False" IsReadOnly="True"
-              SelectionMode="Single" HeadersVisibility="Column" AutomationProperties.AutomationId="UsersGrid">
+              SelectionMode="Single" HeadersVisibility="Column" AutomationProperties.Name="{Binding Texts[Users_Title]}" AutomationProperties.AutomationId="UsersGrid">
       <DataGrid.Columns>
         <DataGridTextColumn x:Name="LoginColumn" Binding="{Binding Login}" Width="*" />
         <DataGridTextColumn x:Name="NameColumn" Binding="{Binding DisplayName}" Width="*" />

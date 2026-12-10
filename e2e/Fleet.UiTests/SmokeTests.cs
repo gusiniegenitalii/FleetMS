@@ -1,5 +1,8 @@
 using Fleet.UiTests.Harness;
 
+// Keyboard and mouse input is global, so the UI tests run one after another.
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
+
 namespace Fleet.UiTests;
 
 public class SmokeTests
