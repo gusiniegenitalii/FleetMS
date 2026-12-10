@@ -82,7 +82,7 @@ public sealed class AppHost : IDisposable
         var deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(20));
         while (DateTime.UtcNow < deadline)
         {
-            var found = Application.GetAllTopLevelWindows(Automation).FirstOrDefault(w => w.AutomationId == automationId);
+            var found = AllWindows().FirstOrDefault(w => w.AutomationId == automationId);
             if (found is not null)
             {
                 return found;
@@ -94,8 +94,15 @@ public sealed class AppHost : IDisposable
         throw new TimeoutException($"The window {automationId} did not appear.");
     }
 
-    public bool HasWindow(string automationId) =>
-        Application.GetAllTopLevelWindows(Automation).Any(w => w.AutomationId == automationId);
+    public bool HasWindow(string automationId) => AllWindows().Any(w => w.AutomationId == automationId);
+
+    // A modal dialog sits inside its owner in the UI Automation tree, so the owners' modal windows are listed too.
+    private List<Window> AllWindows()
+    {
+        var windows = Application.GetAllTopLevelWindows(Automation).ToList();
+        windows.AddRange(windows.SelectMany(w => w.ModalWindows).ToList());
+        return windows;
+    }
 
     public Window MainWindow(TimeSpan? timeout = null) =>
         Application.GetMainWindow(Automation, timeout ?? TimeSpan.FromSeconds(10))
