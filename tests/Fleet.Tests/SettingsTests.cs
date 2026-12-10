@@ -188,6 +188,7 @@ public class SettingsTests
     {
         var rig = new Rig();
         rig.State.Settings = Saved("saved-pass");
+        rig.State.Store = System.Reflection.DispatchProxy.Create<IFleetStore, LoginTests.OverrideProxy>();
         var model = rig.Create();
 
         Assert.False(model.CanEdit);
@@ -203,12 +204,24 @@ public class SettingsTests
     }
 
     [Fact]
-    public async Task S1_10_Anyone_may_fill_the_settings_while_none_exist()
+    public void S1_10_Anyone_may_fill_the_settings_while_the_database_is_not_connected()
     {
         var rig = new Rig();
-
         Assert.True(rig.Create().CanEdit);
-        await Task.CompletedTask;
+
+        rig.State.Settings = Saved("saved-pass");
+        Assert.True(rig.Create().CanEdit);
+    }
+
+    [Fact]
+    public void S1_10_A_problem_found_after_saving_is_shown_in_the_status()
+    {
+        var model = new Rig().Create();
+
+        model.ShowError(ErrorCode.DatabaseUnavailable);
+
+        Assert.Equal(Text(ErrorCode.DatabaseUnavailable), model.StatusText);
+        Assert.True(model.StatusIsError);
     }
 
     [Fact]
@@ -320,6 +333,7 @@ public class SettingsTests
 
         Assert.Equal(new StartupResult(StartupStep.Settings, null), result);
         Assert.Equal(new[] { WindowKind.Settings }, navigator.Shown);
+        Assert.Equal(new[] { WindowKind.Settings }, navigator.KeptOpen);
         Assert.Null(rig.State.Store);
         Assert.Null(rig.State.StartupError);
     }

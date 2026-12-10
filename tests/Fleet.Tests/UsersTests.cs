@@ -279,4 +279,24 @@ public class UsersTests
         Assert.Equal(Text(ErrorCode.LastAdmin), demote.RoleError);
         Assert.Equal(Role.Admin, (await rig.Store.GetUser(root.Id))!.Role);
     }
+
+    [Fact]
+    public async Task S1_8_The_dialog_offers_titled_roles_and_selects_the_current_one()
+    {
+        await using var rig = await Rig.Create();
+        var dialog = new UserEditViewModel(rig.Users, rig.Session.User);
+        var changed = new List<string?>();
+        dialog.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        Assert.Equal(new[] { Role.Mechanic, Role.Admin }, dialog.RoleOptions.Select(o => o.Role));
+        Assert.All(dialog.RoleOptions, o => Assert.False(string.IsNullOrWhiteSpace(o.Title)));
+        Assert.Equal(Role.Admin, dialog.SelectedRole!.Role);
+
+        dialog.SelectedRole = dialog.RoleOptions[0];
+        Assert.Equal(Role.Mechanic, dialog.Role);
+        Assert.Contains("SelectedRole", changed);
+        dialog.SelectedRole = null;
+        Assert.Null(dialog.Role);
+        Assert.NotEqual(new UserEditViewModel(rig.Users, null).PasswordLabel, dialog.PasswordLabel);
+    }
 }

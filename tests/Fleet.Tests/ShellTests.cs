@@ -56,4 +56,23 @@ public class ShellTests
         Assert.Single(audit.Events);
         Assert.False(session.IsSignedIn);
     }
+
+    [Fact]
+    public void S1_1_Choosing_a_menu_entry_opens_its_section()
+    {
+        var session = new Session();
+        session.SignIn(new User(2, "boss", "Boss", Role.Admin, true, DateTimeOffset.UnixEpoch));
+        var shell = new ShellViewModel(session, new FakeNavigator(), new FakeAudit());
+        var changed = new List<string?>();
+        shell.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        Assert.Null(shell.SelectedEntry);
+
+        shell.SelectedEntry = shell.Menu.Single(m => m.Section == MenuSection.Users);
+
+        Assert.Equal(MenuSection.Users, shell.CurrentSection);
+        Assert.Equal(MenuSection.Users, shell.SelectedEntry!.Section);
+        Assert.Contains("SelectedEntry", changed);
+        shell.SelectedEntry = null;
+        Assert.Equal(MenuSection.Users, shell.CurrentSection);
+    }
 }

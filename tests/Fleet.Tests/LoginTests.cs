@@ -181,6 +181,16 @@ public class LoginTests
     }
 
     [Fact]
+    public async Task S1_11_The_settings_window_can_be_opened_from_the_login_window()
+    {
+        await using var rig = await Rig.Create();
+
+        rig.Login.OpenSettings();
+
+        Assert.Equal(new[] { WindowKind.Settings }, rig.Navigator.Shown);
+    }
+
+    [Fact]
     public async Task S1_5_The_session_can_be_signed_out_and_checks_permissions()
     {
         await using var rig = await Rig.Create();
