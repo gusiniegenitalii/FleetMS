@@ -264,7 +264,7 @@ public sealed class SettingsViewModel : ViewModelBase
         return Task.FromResult(CommandResult.Success);
     });
 
-    private static IReadOnlyDictionary<string, string> ToErrors(IReadOnlyList<SettingsIssue> issues) =>
+    private static Dictionary<string, string> ToErrors(IReadOnlyList<SettingsIssue> issues) =>
         issues.ToDictionary(i => i.Field, i => Message(i.Code), StringComparer.Ordinal);
 
     private static int ParseNumber(string text) =>
