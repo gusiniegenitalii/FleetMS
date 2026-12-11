@@ -536,7 +536,7 @@ public sealed class FleetStore : IFleetStore
             }
 
             var items = await Joined(c, requests).ToListAsync();
-            var text = PrepareQuery(filter.Query);
+            var text = Text.PrepareQuery(filter.Query, MaxQueryLength);
             if (text is not null)
             {
                 var plate = Text.NormalizePlate(text);
@@ -859,33 +859,6 @@ public sealed class FleetStore : IFleetStore
         var pageCount = Math.Max(1, (total + PageSize - 1) / PageSize);
         var page = Math.Clamp(pageNumber, 1, pageCount);
         return new Page<T>(all.Skip((page - 1) * PageSize).Take(PageSize).ToList(), page, pageCount, total);
-    }
-
-    private static string? PrepareQuery(string? query)
-    {
-        if (string.IsNullOrWhiteSpace(query))
-        {
-            return null;
-        }
-
-        var runes = new List<System.Text.Rune>();
-        foreach (var rune in query.Trim().EnumerateRunes())
-        {
-            if (runes.Count == MaxQueryLength)
-            {
-                break;
-            }
-
-            runes.Add(rune);
-        }
-
-        var builder = new System.Text.StringBuilder();
-        foreach (var rune in runes)
-        {
-            builder.Append(rune.ToString());
-        }
-
-        return Text.Fold(builder.ToString().Trim());
     }
 
     private static async Task<RequestDetails?> LoadDetails(FleetDbContext c, long id)
