@@ -186,4 +186,19 @@ public class StoreTests
         Assert.Equal(0, page.Total);
         Assert.Equal(1, page.PageCount);
     }
+
+    [Fact]
+    public async Task S2_4_The_store_refuses_a_repeated_number_or_plate_and_writes_nothing()
+    {
+        await using var db = await StoreFixture.Create();
+        await using var store = await db.OpenStore();
+        await store.CreateVehicle(new VehicleInput("A1", "\u0410412\u0412\u041A142", "Make", "Model", null, null), Now);
+
+        var number = await store.CreateVehicle(new VehicleInput("a1", "X2", "Make", "Model", null, null), Now);
+        var plate = await store.CreateVehicle(new VehicleInput("B2", "\u0430 412 \u0432\u043A 142", "Make", "Model", null, null), Now);
+
+        Assert.Equal(ErrorCode.FleetNumberTaken, number.Code);
+        Assert.Equal(ErrorCode.PlateTaken, plate.Code);
+        Assert.Single(await store.ListVehicles(true));
+    }
 }
