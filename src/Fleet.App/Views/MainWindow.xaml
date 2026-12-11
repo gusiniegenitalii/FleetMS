@@ -30,6 +30,30 @@
           </Style>
         </v:UsersView.Style>
       </v:UsersView>
+      <v:VehiclesView x:Name="VehiclesPanel">
+        <v:VehiclesView.Style>
+          <Style TargetType="v:VehiclesView">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding DataContext.CurrentSection, RelativeSource={RelativeSource AncestorType=Window}}" Value="Vehicles">
+                <Setter Property="Visibility" Value="Visible" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </v:VehiclesView.Style>
+      </v:VehiclesView>
+      <v:CategoriesView x:Name="CategoriesPanel">
+        <v:CategoriesView.Style>
+          <Style TargetType="v:CategoriesView">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding DataContext.CurrentSection, RelativeSource={RelativeSource AncestorType=Window}}" Value="Categories">
+                <Setter Property="Visibility" Value="Visible" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </v:CategoriesView.Style>
+      </v:CategoriesView>
     </Grid>
   </DockPanel>
 </Window>

@@ -1,0 +1,41 @@
+<UserControl x:Class="Fleet.App.Views.VehiclesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:Fleet.App.Controls"
+             AutomationProperties.AutomationId="VehiclesView">
+  <UserControl.Resources>
+    <c:ActiveTitleConverter x:Key="ActiveTitle" />
+  </UserControl.Resources>
+  <DockPanel>
+    <c:PageTitle DockPanel.Dock="Top" Text="{Binding Texts[Vehicles_Title]}" />
+    <c:Notice DockPanel.Dock="Top" Kind="Error" Text="{Binding ErrorText}" Margin="0,0,0,8" AutomationProperties.AutomationId="VehiclesError" />
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+      <c:LabeledTextBox Width="280" Label="{Binding Texts[Vehicles_Search]}" Text="{Binding Query}"
+                        AutomationId="VehicleSearchField" Margin="0,0,16,0" />
+      <CheckBox Content="{Binding Texts[Vehicles_ShowInactive]}" IsChecked="{Binding ShowInactive}" VerticalAlignment="Bottom"
+                Margin="0,0,16,6" AutomationProperties.AutomationId="ShowInactiveCheck" />
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+      <Button Content="{Binding Texts[Vehicles_Create]}" IsEnabled="{Binding CanManage}" Click="OnCreate"
+              AutomationProperties.AutomationId="CreateVehicleButton" />
+      <Button Content="{Binding Texts[Vehicles_Edit]}" Click="OnEdit" AutomationProperties.AutomationId="EditVehicleButton" />
+      <Button Content="{Binding Texts[Vehicles_Qr]}" Click="OnQr" AutomationProperties.AutomationId="VehicleQrButton" />
+      <Button Content="{Binding Texts[Users_Activate]}" IsEnabled="{Binding CanManage}" Click="OnActivate"
+              AutomationProperties.AutomationId="ActivateVehicleButton" />
+      <Button Content="{Binding Texts[Users_Deactivate]}" IsEnabled="{Binding CanManage}" Click="OnDeactivate"
+              AutomationProperties.AutomationId="DeactivateVehicleButton" />
+    </StackPanel>
+    <TextBlock DockPanel.Dock="Bottom" Text="{Binding EmptyText}" Margin="0,8,0,0" AutomationProperties.AutomationId="VehiclesEmpty" />
+    <DataGrid x:Name="Grid" ItemsSource="{Binding Items}" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+              HeadersVisibility="Column" AutomationProperties.Name="{Binding Texts[Vehicles_Title]}"
+              AutomationProperties.AutomationId="VehiclesGrid">
+      <DataGrid.Columns>
+        <DataGridTextColumn x:Name="NumberColumn" Binding="{Binding FleetNumber}" Width="*" />
+        <DataGridTextColumn x:Name="PlateColumn" Binding="{Binding PlateNumber}" Width="*" />
+        <DataGridTextColumn x:Name="MakeColumn" Binding="{Binding Make}" Width="*" />
+        <DataGridTextColumn x:Name="ModelColumn" Binding="{Binding Model}" Width="*" />
+        <DataGridTextColumn x:Name="MileageColumn" Binding="{Binding MileageKm}" Width="*" />
+        <DataGridTextColumn x:Name="ServiceColumn" Binding="{Binding LastServiceOn}" Width="*" />
+        <DataGridTextColumn x:Name="ActiveColumn" Binding="{Binding IsActive, Converter={StaticResource ActiveTitle}}" Width="*" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</UserControl>

@@ -1,0 +1,21 @@
+<Window x:Class="Fleet.App.Views.VehicleQrDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:Fleet.App.Controls"
+        Title="{Binding Texts[Qr_Title]}"
+        AutomationProperties.AutomationId="VehicleQrDialog"
+        Width="460" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="24">
+    <c:Notice Kind="Error" Text="{Binding ErrorText}" Margin="0,0,0,12" AutomationProperties.AutomationId="QrError" />
+    <StackPanel x:Name="PrintArea" HorizontalAlignment="Center" Margin="0,0,0,12">
+      <Image x:Name="QrImage" Width="360" Height="360" Stretch="Uniform" AutomationProperties.AutomationId="QrImage"
+             AutomationProperties.Name="{Binding Caption}" />
+      <TextBlock Text="{Binding Caption}" HorizontalAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0"
+                 AutomationProperties.AutomationId="QrCaption" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal">
+      <Button Content="{Binding Texts[Qr_SavePng]}" IsEnabled="{Binding CanSave}" Click="OnSave" AutomationProperties.AutomationId="SavePngButton" />
+      <Button Content="{Binding Texts[Qr_Print]}" IsEnabled="{Binding CanSave}" Click="OnPrint" AutomationProperties.AutomationId="PrintButton" />
+      <Button Content="{Binding Texts[Action_Close]}" IsCancel="True" AutomationProperties.AutomationId="CloseButton" />
+    </StackPanel>
+  </StackPanel>
+</Window>
