@@ -1,4 +1,5 @@
 using Fleet.Core;
+using Serilog;
 
 namespace Fleet.Presentation;
 
@@ -76,4 +77,16 @@ public interface ISecretProtector
     string Protect(string plain);
 
     string Unprotect(string protectedBase64);
+}
+
+// Security-relevant events. Only the event name and the user id are written: never a password or a typed login.
+public interface IAuditLog
+{
+    void Record(string eventName, long? userId);
+}
+
+public sealed class SerilogAuditLog(ILogger logger) : IAuditLog
+{
+    public void Record(string eventName, long? userId) =>
+        logger.Information("audit {AuditEvent} {UserId}", eventName, userId);
 }

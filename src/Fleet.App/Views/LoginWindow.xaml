@@ -1,0 +1,21 @@
+<Window x:Class="Fleet.App.Views.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:Fleet.App.Controls"
+        Title="{Binding Texts[Login_Title]}"
+        AutomationProperties.AutomationId="LoginWindow"
+        Width="460" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen">
+  <StackPanel Margin="24">
+    <c:PageTitle Text="{Binding Texts[Login_Title]}" />
+    <c:LabeledTextBox x:Name="LoginBox" Label="{Binding Texts[Field_Login]}" Text="{Binding Login}"
+                      AutomationId="LoginField" Margin="0,0,0,12" />
+    <c:LabeledPasswordBox x:Name="PasswordBox" Label="{Binding Texts[Field_Password]}"
+                          AutomationId="PasswordField" Margin="0,0,0,12" />
+    <c:Notice Kind="Error" Text="{Binding ErrorText}" Margin="0,0,0,12" AutomationProperties.AutomationId="LoginError" />
+    <StackPanel Orientation="Horizontal">
+      <Button Content="{Binding Texts[Login_SignIn]}" IsDefault="True" Click="OnSignIn"
+              AutomationProperties.AutomationId="SignInButton" />
+      <Button Content="{Binding Texts[Login_OpenSettings]}" Click="OnOpenSettings"
+              AutomationProperties.AutomationId="OpenSettingsButton" />
+    </StackPanel>
+  </StackPanel>
+</Window>

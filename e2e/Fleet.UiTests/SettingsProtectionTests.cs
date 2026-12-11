@@ -41,6 +41,35 @@ public class SettingsProtectionTests
     }
 
     [Fact]
+    public void S1_10_The_saved_file_holds_no_plain_password()
+    {
+        var path = TempFile();
+        new JsonSettingsStore(new DpapiProtector(), path).Save(Settings(), Password);
+
+        var text = File.ReadAllText(path);
+
+        Assert.DoesNotContain(Password, text, StringComparison.Ordinal);
+        Assert.Contains("passwordProtected", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void S1_11_A_file_without_optional_values_gets_the_defaults()
+    {
+        var path = TempFile();
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, "{ \"database\": { \"host\": \"h\" } }");
+
+        var settings = new JsonSettingsStore(new DpapiProtector(), path).Load().Settings!;
+
+        Assert.Equal(5432, settings.Database.Port);
+        Assert.Equal(SheetHeaders.DefaultTabName, settings.Sheet.TabName);
+        Assert.Equal(SheetHeaders.Defaults, settings.Sheet.Headers);
+        Assert.Equal(5, settings.ImportAutoMinutes);
+        Assert.Equal(4, settings.StaleHours);
+        Assert.Equal(string.Empty, settings.DisplayTimeZone);
+    }
+
+    [Fact]
     public void S0A_14_A_tampered_blob_is_not_accepted()
     {
         var protector = new DpapiProtector();
@@ -69,7 +98,7 @@ public class SettingsProtectionTests
     }
 
     [Fact]
-    public void A_missing_file_reports_missing()
+    public void S1_11_A_missing_file_reports_missing()
     {
         var store = new JsonSettingsStore(new DpapiProtector(), TempFile());
 
@@ -77,7 +106,7 @@ public class SettingsProtectionTests
     }
 
     [Fact]
-    public void A_corrupt_file_is_moved_aside_and_reported()
+    public void S1_11_A_corrupt_file_is_moved_aside_and_reported()
     {
         var path = TempFile();
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);

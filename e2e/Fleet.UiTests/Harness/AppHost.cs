@@ -2,6 +2,8 @@ using System.Diagnostics;
 using FlaUI.Core;
 using FlaUI.Core.AutomationElements;
 using FlaUI.UIA3;
+using Fleet.App.Services;
+using Fleet.Core;
 
 namespace Fleet.UiTests.Harness;
 
@@ -62,6 +64,44 @@ public sealed class AppHost : IDisposable
         info.Environment["FLEET_SETTINGS_PATH"] = settingsPath;
         var process = Process.Start(info) ?? throw new InvalidOperationException("The application did not start.");
         return new AppHost(directory, settingsPath, process, Application.Attach(process.Id), new UIA3Automation());
+    }
+
+    // The settings file the application would read, built the way the application writes it.
+    public static string SettingsJson(AppSettings settings, string password)
+    {
+        var path = Path.Combine(Path.GetTempPath(), "fleet-json-" + Guid.NewGuid().ToString("N"), "settings.json");
+        new JsonSettingsStore(new DpapiProtector(), path).Save(settings, password);
+        var json = File.ReadAllText(path);
+        Directory.Delete(Path.GetDirectoryName(path)!, recursive: true);
+        return json;
+    }
+
+    // Waits for a top-level window of the application with the given automation id.
+    public Window WaitWindow(string automationId, TimeSpan? timeout = null)
+    {
+        var deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(20));
+        while (DateTime.UtcNow < deadline)
+        {
+            var found = AllWindows().FirstOrDefault(w => w.AutomationId == automationId);
+            if (found is not null)
+            {
+                return found;
+            }
+
+            Thread.Sleep(200);
+        }
+
+        throw new TimeoutException($"The window {automationId} did not appear.");
+    }
+
+    public bool HasWindow(string automationId) => AllWindows().Any(w => w.AutomationId == automationId);
+
+    // A modal dialog sits inside its owner in the UI Automation tree, so the owners' modal windows are listed too.
+    private List<Window> AllWindows()
+    {
+        var windows = Application.GetAllTopLevelWindows(Automation).ToList();
+        windows.AddRange(windows.SelectMany(w => w.ModalWindows).ToList());
+        return windows;
     }
 
     public Window MainWindow(TimeSpan? timeout = null) =>

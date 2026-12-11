@@ -12,6 +12,9 @@ public partial class LabeledComboBox : UserControl
     public static readonly DependencyProperty ItemsProperty =
         DependencyProperty.Register(nameof(Items), typeof(IEnumerable), typeof(LabeledComboBox), new PropertyMetadata(null));
 
+    public static readonly DependencyProperty DisplayMemberPathProperty =
+        DependencyProperty.Register(nameof(DisplayMemberPath), typeof(string), typeof(LabeledComboBox), new PropertyMetadata(string.Empty));
+
     public static readonly DependencyProperty SelectedItemProperty =
         DependencyProperty.Register(nameof(SelectedItem), typeof(object), typeof(LabeledComboBox), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
 
@@ -39,6 +42,12 @@ public partial class LabeledComboBox : UserControl
     {
         get => (IEnumerable?)GetValue(ItemsProperty);
         set => SetValue(ItemsProperty, value);
+    }
+
+    public string DisplayMemberPath
+    {
+        get => (string)GetValue(DisplayMemberPathProperty);
+        set => SetValue(DisplayMemberPathProperty, value);
     }
 
     public object? SelectedItem

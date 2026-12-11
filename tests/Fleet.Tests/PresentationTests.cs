@@ -30,7 +30,7 @@ public class PresentationTests
     [Fact]
     public void View_models_expose_the_dictionary_to_bindings()
     {
-        var shell = new ShellViewModel();
+        var shell = new ShellViewModel(new Session(), new Helpers.FakeNavigator(), new Helpers.FakeAudit());
         Assert.Equal(Translator.T(Locale.Ru, MessageKey.Title_Main), shell.Texts[MessageKey.Title_Main]);
     }
 

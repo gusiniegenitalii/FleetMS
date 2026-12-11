@@ -28,6 +28,8 @@ public partial class LabeledTextBox : UserControl
         InitializeComponent();
     }
 
+    public void FocusInput() => Input.Focus();
+
     public string Label
     {
         get => (string)GetValue(LabelProperty);

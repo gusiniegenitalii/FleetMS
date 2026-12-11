@@ -1,0 +1,27 @@
+<UserControl x:Class="Fleet.App.Views.UsersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:Fleet.App.Controls" xmlns:v="clr-namespace:Fleet.App.Views"
+             AutomationProperties.AutomationId="UsersView">
+  <UserControl.Resources>
+    <c:RoleTitleConverter x:Key="RoleTitle" />
+    <c:ActiveTitleConverter x:Key="ActiveTitle" />
+  </UserControl.Resources>
+  <DockPanel>
+    <c:PageTitle DockPanel.Dock="Top" Text="{Binding Texts[Users_Title]}" />
+    <c:Notice DockPanel.Dock="Top" Kind="Error" Text="{Binding ErrorText}" Margin="0,0,0,8" AutomationProperties.AutomationId="UsersError" />
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+      <Button Content="{Binding Texts[Users_Create]}" Click="OnCreate" AutomationProperties.AutomationId="CreateUserButton" />
+      <Button Content="{Binding Texts[Users_Edit]}" Click="OnEdit" AutomationProperties.AutomationId="EditUserButton" />
+      <Button Content="{Binding Texts[Users_Activate]}" Click="OnActivate" AutomationProperties.AutomationId="ActivateUserButton" />
+      <Button Content="{Binding Texts[Users_Deactivate]}" Click="OnDeactivate" AutomationProperties.AutomationId="DeactivateUserButton" />
+    </StackPanel>
+    <DataGrid x:Name="Grid" ItemsSource="{Binding Users}" AutoGenerateColumns="False" IsReadOnly="True"
+              SelectionMode="Single" HeadersVisibility="Column" AutomationProperties.Name="{Binding Texts[Users_Title]}" AutomationProperties.AutomationId="UsersGrid">
+      <DataGrid.Columns>
+        <DataGridTextColumn x:Name="LoginColumn" Binding="{Binding Login}" Width="*" />
+        <DataGridTextColumn x:Name="NameColumn" Binding="{Binding DisplayName}" Width="*" />
+        <DataGridTextColumn x:Name="RoleColumn" Binding="{Binding Role, Converter={StaticResource RoleTitle}}" Width="*" />
+        <DataGridTextColumn x:Name="ActiveColumn" Binding="{Binding IsActive, Converter={StaticResource ActiveTitle}}" Width="*" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</UserControl>
