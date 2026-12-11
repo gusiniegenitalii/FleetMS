@@ -105,7 +105,7 @@ public class VehiclesTests
     [InlineData("\u0432\u043E\u043B\u044C\u0432\u043E", "31")]
     [InlineData("\u0412\u041E\u041B\u042C\u0412\u041E", "31")]
     [InlineData("fh", "31")]
-    [InlineData("a 412 \u0432\u043A", "31")]
+    [InlineData("\u0430 412 \u0432\u043A", "31")]
     [InlineData("\u0430412\u0432\u043a142", "31")]
     [InlineData("caf", "9")]
     [InlineData("CAFE\u0301", "9")]
