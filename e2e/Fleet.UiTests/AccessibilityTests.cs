@@ -126,4 +126,39 @@ public class AccessibilityTests
         Assert.Equal(Translator.T(Locale.Ru, MessageKey.Error_RoleInvalid), Ui.HelpText(Ui.Find(dialog, "RoleField")));
         Assert.Equal(Translator.T(Locale.Ru, MessageKey.Error_PasswordRequired), Ui.HelpText(Ui.Find(dialog, "PasswordField")));
     }
+
+    [Fact]
+    public async Task S2_12_The_vehicles_view_and_its_dialogs_name_their_controls()
+    {
+        using var db = TestDatabase.Create();
+        using var host = await StartSignedInAdmin(db);
+        var main = host.WaitWindow("MainWindow");
+
+        Ui.Find(main, "MainMenu").FindFirstDescendant(cf => cf.ByName(Translator.T(Locale.Ru, MessageKey.Menu_Vehicles)))!.Click();
+        Assert.True(Ui.WaitFor(() => Ui.Find(main, "VehiclesGrid").IsOffscreen == false));
+        AssertControls(main, "VehicleSearchField", "ShowInactiveCheck", "CreateVehicleButton", "EditVehicleButton", "VehicleQrButton", "ActivateVehicleButton", "DeactivateVehicleButton", "VehiclesGrid");
+
+        Ui.Click(main, "CreateVehicleButton");
+        var dialog = host.WaitWindow("VehicleEditDialog");
+        AssertControls(dialog, "FleetNumberField", "PlateField", "MakeField", "ModelField", "MileageField", "LastServiceField", "SaveButton", "CancelButton");
+
+        Ui.Click(dialog, "SaveButton");
+
+        Assert.True(Ui.WaitFor(() => !string.IsNullOrEmpty(Ui.HelpText(Ui.Find(dialog, "FleetNumberField")))));
+        Assert.Equal(Translator.T(Locale.Ru, MessageKey.Error_FleetNumberRequired), Ui.HelpText(Ui.Find(dialog, "FleetNumberField")));
+        Assert.Equal(Translator.T(Locale.Ru, MessageKey.Error_PlateRequired), Ui.HelpText(Ui.Find(dialog, "PlateField")));
+    }
+
+    [Fact]
+    public async Task S2_12_The_categories_view_names_its_controls()
+    {
+        using var db = TestDatabase.Create();
+        using var host = await StartSignedInAdmin(db);
+        var main = host.WaitWindow("MainWindow");
+
+        Ui.Find(main, "MainMenu").FindFirstDescendant(cf => cf.ByName(Translator.T(Locale.Ru, MessageKey.Menu_Categories)))!.Click();
+        Assert.True(Ui.WaitFor(() => Ui.Find(main, "CategoriesGrid").IsOffscreen == false));
+
+        AssertControls(main, "CategoryNameField", "CreateCategoryButton", "RenameCategoryButton", "ActivateCategoryButton", "DeactivateCategoryButton", "CategoriesGrid");
+    }
 }
