@@ -1,7 +1,7 @@
 set windows-shell := ["powershell.exe", "-NoLogo", "-Command"]
 
 # The slice whose criteria must have tests; later slices stay open until they are built.
-through := "2"
+through := "3"
 
 default:
     just --list
