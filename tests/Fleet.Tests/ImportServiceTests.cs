@@ -63,12 +63,12 @@ public class ImportServiceTests
         }
     }
 
-    private static IReadOnlyList<IReadOnlyList<object?>> Sheet(params IReadOnlyList<object?>[] rows) =>
+    private static List<IReadOnlyList<object?>> Sheet(params IReadOnlyList<object?>[] rows) =>
         new IReadOnlyList<object?>[] { new object?[] { Titles.Timestamp, Titles.Vehicle, Titles.Category, Titles.Description, Titles.Urgency, Titles.Attachment } }
             .Concat(rows)
             .ToList();
 
-    private static IReadOnlyList<object?> Answer(string vehicle, string description = "Does not stop", string? link = null) =>
+    private static object?[] Answer(string vehicle, string description = "Does not stop", string? link = null) =>
         new object?[] { Serial, vehicle, "Brakes", description, "Высокая", link };
 
     private static async Task<int> Total(FleetStore store) =>

@@ -7,9 +7,9 @@ public class SheetParserTests
 {
     private static readonly SheetHeaderNames Names = new("time", "car", "kind", "text", "urgency", "file");
 
-    private static IReadOnlyList<object?> Row(params object?[] cells) => cells;
+    private static object?[] Row(params object?[] cells) => cells;
 
-    private static IReadOnlyList<IReadOnlyList<object?>> Sheet(params IReadOnlyList<object?>[] rows) => rows;
+    private static IReadOnlyList<object?>[] Sheet(params IReadOnlyList<object?>[] rows) => rows;
 
     [Fact]
     public void S3_1_Columns_are_found_by_title_in_any_order()
