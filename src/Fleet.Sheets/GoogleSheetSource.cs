@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using Fleet.Core;
 using Google;
@@ -10,6 +11,7 @@ namespace Fleet.Sheets;
 
 // Reads the whole answer sheet through the Google Sheets API as the service account, read only.
 // The key file is read for the request and not kept.
+[ExcludeFromCodeCoverage(Justification = "Calls the live Google Sheets API; tests use FakeSheetSource and the UI tests use the test source.")]
 public sealed class GoogleSheetSource : ISheetSource
 {
     public async Task<IReadOnlyList<IReadOnlyList<object?>>> ReadAll(SheetSettings sheet, CancellationToken cancellation)
