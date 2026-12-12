@@ -66,6 +66,19 @@ public class PermissionsTests
         Assert.Equal(0, await rig.Store.CountUsers());
     }
 
+    [Theory]
+    [InlineData(Role.Mechanic, false)]
+    [InlineData(Role.Admin, true)]
+    public void S2_11_Only_the_administrator_has_the_categories_section_in_the_menu(Role role, bool expected)
+    {
+        var session = new Session();
+        var shell = new ShellViewModel(session, new FakeNavigator(), new FakeAudit());
+        session.SignIn(new User(1, "u", "U", role, true, DateTimeOffset.UnixEpoch));
+
+        Assert.Equal(expected, shell.Menu.Any(m => m.Section == MenuSection.Categories));
+        Assert.Equal(expected, shell.Navigate(MenuSection.Categories));
+    }
+
     [Fact]
     public void S1_9_The_menu_shows_only_the_sections_of_the_role()
     {

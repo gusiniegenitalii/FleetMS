@@ -165,5 +165,6 @@ public class TextTests
         Assert.Equal(100, Text.PrepareQuery(string.Concat(Enumerable.Repeat("\U0001F600", 200)))!.EnumerateRunes().Count());
         Assert.Equal("ab", Text.PrepareQuery("ab " + new string('x', 5), 3));
         Assert.Equal("%_'", Text.PrepareQuery("%_'"));
+        Assert.Equal(Text.PrepareQuery("\u0451"), Text.PrepareQuery("\u0435\u0308"));
     }
 }

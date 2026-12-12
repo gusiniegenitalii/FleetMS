@@ -408,14 +408,21 @@ public class VehiclesTests
 
         Assert.True(qr.CanSave);
         Assert.Equal("qr-31_A.png", qr.FileName);
+        Assert.True(qr.Print().Ok);
         Assert.Equal(FileSaveResult.Saved, await qr.SavePng());
+        Assert.Equal(Translator.T(Locale.Ru, MessageKey.Qr_Saved), qr.StatusText);
         var (name, _, content) = Assert.Single(rig.Saver.Saved);
         Assert.Equal("qr-31_A.png", name);
         Assert.Equal(qr.Png, content);
 
         rig.Saver.Answer = FileSaveResult.Cancelled;
         Assert.Equal(FileSaveResult.Cancelled, await qr.SavePng());
+        Assert.Equal(string.Empty, qr.StatusText);
         Assert.Single(rig.Saver.Saved);
+
+        rig.Saver.Answer = FileSaveResult.Failed;
+        Assert.Equal(FileSaveResult.Failed, await qr.SavePng());
+        Assert.Equal(Translator.T(Locale.Ru, MessageKey.Qr_SaveFailed), qr.StatusText);
     }
 
     [Fact]
@@ -426,11 +433,13 @@ public class VehiclesTests
 
         var signedOut = new VehicleQrViewModel(rig.Session, State(), rig.Saver, vehicle);
         Assert.False(signedOut.CanSave);
+        Assert.Equal(CommandResult.Ignored, signedOut.Print());
         Assert.Null(await signedOut.SavePng());
 
         rig.Session.SignIn(new User(1, "mech", "Mech", Role.Mechanic, true, Start));
         var broken = new VehicleQrViewModel(rig.Session, new AppState(), rig.Saver, vehicle);
         Assert.False(broken.CanSave);
+        Assert.Equal(CommandResult.Ignored, broken.Print());
         Assert.Empty(broken.Png);
         Assert.Equal(Text(ErrorCode.SettingsInvalid), broken.ErrorText);
         Assert.Null(await broken.SavePng());
