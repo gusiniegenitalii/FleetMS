@@ -25,6 +25,12 @@ public sealed class RequestDetailsViewModel : ViewModelBase
     private string _rejectReason = string.Empty;
     private string? _attachmentLink;
     private string _errorText = string.Empty;
+    private string _diagnosisError = string.Empty;
+    private string _workDoneError = string.Empty;
+    private string _partsNoteError = string.Empty;
+    private string _rejectReasonError = string.Empty;
+    private string _targetError = string.Empty;
+    private long? _pendingLoad;
     private bool _isBusy;
 
     public RequestDetailsViewModel(Session session, AppState state, IFleetStore store, IClock clock, ILauncher launcher)
@@ -114,25 +120,66 @@ public sealed class RequestDetailsViewModel : ViewModelBase
         private set => SetProperty(ref _errorText, value);
     }
 
+    // The error of one field, shown next to it and read with it.
+    public string DiagnosisError
+    {
+        get => _diagnosisError;
+        private set => SetProperty(ref _diagnosisError, value);
+    }
+
+    public string WorkDoneError
+    {
+        get => _workDoneError;
+        private set => SetProperty(ref _workDoneError, value);
+    }
+
+    public string PartsNoteError
+    {
+        get => _partsNoteError;
+        private set => SetProperty(ref _partsNoteError, value);
+    }
+
+    public string RejectReasonError
+    {
+        get => _rejectReasonError;
+        private set => SetProperty(ref _rejectReasonError, value);
+    }
+
+    public string TargetError
+    {
+        get => _targetError;
+        private set => SetProperty(ref _targetError, value);
+    }
+
     public bool IsBusy
     {
         get => _isBusy;
         private set => SetProperty(ref _isBusy, value);
     }
 
-    // Reads the request again and shows it with a clean form.
-    public Task<CommandResult> Load(long id) => Run(PermissionAction.ViewRequests, async () =>
+    // Reads the request again and shows it with a clean form. A request asked for while a command runs is
+    // remembered and shown when that command ends.
+    public Task<CommandResult> Load(long id)
     {
-        var details = await _store.GetRequest(id);
-        if (details is null)
+        if (_isBusy && _session.Can(PermissionAction.ViewRequests))
         {
-            Apply(null, true);
-            return CommandResult.Ignored;
+            _pendingLoad = id;
+            return Task.FromResult(CommandResult.Ignored);
         }
 
-        Apply(details, true);
-        return CommandResult.Success;
-    });
+        return Run(PermissionAction.ViewRequests, async () =>
+        {
+            var details = await _store.GetRequest(id);
+            if (details is null)
+            {
+                Apply(null, true);
+                return CommandResult.Ignored;
+            }
+
+            Apply(details, true);
+            return CommandResult.Success;
+        });
+    }
 
     // Moves the request to the chosen status. The current state is read first: another client may have moved it.
     // A refusal keeps what was typed and shows the request as it is now.
@@ -232,9 +279,30 @@ public sealed class RequestDetailsViewModel : ViewModelBase
         OnPropertyChanged(string.Empty);
     }
 
+    // The message goes to the notice and to the field it is about; a refused transition belongs to the status field.
     private CommandResult Fail(ErrorCode code)
     {
-        ErrorText = Message(code);
+        var message = Message(code);
+        ErrorText = message;
+        switch (code)
+        {
+            case ErrorCode.DiagnosisRequired or ErrorCode.DiagnosisTooLong:
+                DiagnosisError = message;
+                break;
+            case ErrorCode.WorkRequired or ErrorCode.WorkTooLong:
+                WorkDoneError = message;
+                break;
+            case ErrorCode.PartsTooLong:
+                PartsNoteError = message;
+                break;
+            case ErrorCode.RejectReasonRequired or ErrorCode.RejectReasonTooLong:
+                RejectReasonError = message;
+                break;
+            default:
+                TargetError = message;
+                break;
+        }
+
         return CommandResult.Failed(code);
     }
 
@@ -247,9 +315,21 @@ public sealed class RequestDetailsViewModel : ViewModelBase
 
         IsBusy = true;
         ErrorText = string.Empty;
+        DiagnosisError = string.Empty;
+        WorkDoneError = string.Empty;
+        PartsNoteError = string.Empty;
+        RejectReasonError = string.Empty;
+        TargetError = string.Empty;
         try
         {
-            return await action();
+            var result = await action();
+            while (_pendingLoad is { } next)
+            {
+                _pendingLoad = null;
+                Apply(await _store.GetRequest(next), true);
+            }
+
+            return result;
         }
         finally
         {

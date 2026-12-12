@@ -29,7 +29,7 @@ public sealed class RequestsViewModel : ViewModelBase
     private int _pageNumber = 1;
     private int _pageCount = 1;
     private string _emptyText = string.Empty;
-    private string _errorText = string.Empty;
+    private RequestListItem? _pendingOpen;
     private bool _isBusy;
     private bool _reloadRequested;
 
@@ -148,12 +148,6 @@ public sealed class RequestsViewModel : ViewModelBase
         private set => SetProperty(ref _emptyText, value);
     }
 
-    public string ErrorText
-    {
-        get => _errorText;
-        private set => SetProperty(ref _errorText, value);
-    }
-
     public bool IsBusy
     {
         get => _isBusy;
@@ -201,16 +195,23 @@ public sealed class RequestsViewModel : ViewModelBase
         return CommandResult.Success;
     });
 
-    // Shows the card of the chosen row.
-    public Task<CommandResult> Open(RequestListItem? item) => Run(async () =>
+    // Shows the card of the chosen row. A row chosen while another command runs is remembered and opened when that
+    // command ends, so the card always follows the selection.
+    public Task<CommandResult> Open(RequestListItem? item)
     {
         if (item is null)
         {
-            return CommandResult.Ignored;
+            return Task.FromResult(CommandResult.Ignored);
         }
 
-        return await Details.Load(item.Id);
-    });
+        if (_isBusy && _session.Can(PermissionAction.ViewRequests))
+        {
+            _pendingOpen = item;
+            return Task.FromResult(CommandResult.Ignored);
+        }
+
+        return Run(async () => await Details.Load(item.Id));
+    }
 
     private static string Text(MessageKey key) => Translator.T(Locale.Ru, key);
 
@@ -296,7 +297,6 @@ public sealed class RequestsViewModel : ViewModelBase
         }
 
         IsBusy = true;
-        ErrorText = string.Empty;
         try
         {
             var result = await action();
@@ -304,6 +304,12 @@ public sealed class RequestsViewModel : ViewModelBase
             {
                 _reloadRequested = false;
                 await Load();
+            }
+
+            while (_pendingOpen is { } next)
+            {
+                _pendingOpen = null;
+                await Details.Load(next.Id);
             }
 
             return result;
