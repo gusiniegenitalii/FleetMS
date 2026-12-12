@@ -201,4 +201,132 @@ public class StoreTests
         Assert.Equal(ErrorCode.PlateTaken, plate.Code);
         Assert.Single(await store.ListVehicles(true));
     }
+
+    private static async Task<(long Id, long UserId)> NewRequest(FleetStore store, string key = "k1", string email = "mech")
+    {
+        var user = (await store.CreateUser(new NewUser(email, "Mech " + email, Role.Mechanic), "hash", Now)).Value!;
+        var car = (await store.CreateVehicle(Vehicle(email, "P" + email), Now)).Value!;
+        var category = (await store.CreateCategory("Cat " + email)).Value!;
+        await store.InsertImported(new[] { new ImportedRequest(key, 2, car.Id, category.Id, "text " + key, Urgency.Medium, null, Now.AddHours(-1)) }, Now);
+        var page = await store.ListRequests(new RequestFilter(null, false, null, category.Id, null, 1));
+        return (page.Items.Single().Id, user.Id);
+    }
+
+    [Fact]
+    public async Task S4_5_A_valid_transition_changes_the_status_writes_a_log_row_and_moves_updated_at()
+    {
+        await using var db = await StoreFixture.Create();
+        await using var store = await db.OpenStore();
+        var (id, userId) = await NewRequest(store);
+        var later = Now.AddMinutes(30);
+
+        var result = await store.ChangeStatus(id, new StatusChangeInput(userId, RequestStatus.Accepted, null, null, null, null), later);
+
+        Assert.Equal(StoreStatus.Ok, result.Status);
+        var request = result.Value!.Request;
+        Assert.Equal(RequestStatus.Accepted, request.Status);
+        Assert.Equal(later, request.UpdatedAt);
+        var last = result.Value.Changes[^1];
+        Assert.Equal((RequestStatus.New, RequestStatus.Accepted, userId, later), (last.FromStatus!.Value, last.ToStatus, last.UserId!.Value, last.At));
+        Assert.Equal(2, result.Value.Changes.Count);
+    }
+
+    [Fact]
+    public async Task S4_5_A_transition_that_is_not_allowed_gives_transition_not_allowed_and_changes_nothing()
+    {
+        await using var db = await StoreFixture.Create();
+        await using var store = await db.OpenStore();
+        var (id, userId) = await NewRequest(store);
+        var before = (await store.GetRequest(id))!;
+
+        var result = await store.ChangeStatus(id, new StatusChangeInput(userId, RequestStatus.Closed, null, "work", null, null), Now.AddMinutes(30));
+
+        Assert.Equal(StoreStatus.Conflict, result.Status);
+        Assert.Equal(ErrorCode.TransitionNotAllowed, result.Code);
+        var after = (await store.GetRequest(id))!;
+        Assert.Equal(before.Request, after.Request);
+        Assert.Equal(before.Changes, after.Changes);
+    }
+
+    [Fact]
+    public async Task S4_7_Accepting_assigns_the_user_closing_sets_the_close_time_and_nothing_else_moves()
+    {
+        await using var db = await StoreFixture.Create();
+        await using var store = await db.OpenStore();
+        var (id, userId) = await NewRequest(store, "a", "mech1");
+        var (otherId, _) = await NewRequest(store, "b", "mech2");
+        var untouched = (await store.GetRequest(otherId))!;
+        var original = (await store.GetRequest(id))!.Request;
+        var step = Now;
+
+        async Task<RequestDetails> Move(RequestStatus to, string? diagnosis = null, string? work = null, string? parts = null)
+        {
+            step = step.AddMinutes(5);
+            var result = await store.ChangeStatus(id, new StatusChangeInput(userId, to, diagnosis, work, parts, null), step);
+            Assert.Equal(StoreStatus.Ok, result.Status);
+            return result.Value!;
+        }
+
+        var accepted = await Move(RequestStatus.Accepted);
+        Assert.Equal(userId, accepted.Request.AssignedUserId);
+        Assert.Equal("Mech mech1", accepted.AssignedDisplayName);
+        Assert.Null(accepted.Request.ClosedAt);
+
+        await Move(RequestStatus.Diagnosing);
+        var repair = await Move(RequestStatus.NeedsRepair, diagnosis: "worn pads");
+        Assert.Equal("worn pads", repair.Request.DiagnosisText);
+        await Move(RequestStatus.InRepair, parts: "pads x4");
+        var checking = await Move(RequestStatus.Checking, work: "pads changed");
+        Assert.Equal("pads changed", checking.Request.WorkDoneText);
+        Assert.Equal("pads x4", checking.Request.PartsNote);
+        var closed = await Move(RequestStatus.Closed);
+
+        Assert.Equal(step, closed.Request.ClosedAt);
+        Assert.Equal(step, closed.Request.UpdatedAt);
+        Assert.Equal(userId, closed.Request.AssignedUserId);
+        Assert.Equal((original.CreatedAt, original.ImportKey, original.VehicleId, original.CategoryId, original.Description, original.Urgency), (closed.Request.CreatedAt, closed.Request.ImportKey, closed.Request.VehicleId, closed.Request.CategoryId, closed.Request.Description, closed.Request.Urgency));
+        Assert.Equal(7, closed.Changes.Count);
+        var otherAfter = (await store.GetRequest(otherId))!;
+        Assert.Equal(untouched.Request, otherAfter.Request);
+        Assert.Equal(untouched.Changes, otherAfter.Changes);
+    }
+
+    [Fact]
+    public async Task S4_8_The_same_status_again_changes_nothing_and_adds_no_log_row()
+    {
+        await using var db = await StoreFixture.Create();
+        await using var store = await db.OpenStore();
+        var (id, userId) = await NewRequest(store);
+        var input = new StatusChangeInput(userId, RequestStatus.Accepted, null, null, "ignored", null);
+        await store.ChangeStatus(id, input, Now.AddMinutes(5));
+        var once = (await store.GetRequest(id))!;
+
+        var again = await store.ChangeStatus(id, input, Now.AddMinutes(50));
+
+        Assert.Equal(StoreStatus.Ok, again.Status);
+        var after = (await store.GetRequest(id))!;
+        Assert.Equal(once.Request, after.Request);
+        Assert.Equal(2, after.Changes.Count);
+    }
+
+    [Fact]
+    public async Task S4_9_Two_clients_accepting_at_once_accept_the_request_once_and_both_succeed()
+    {
+        await using var db = await StoreFixture.Create();
+        await using var first = await db.OpenStore();
+        await using var second = await db.OpenStore();
+        var (id, firstUser) = await NewRequest(first, "k", "mech1");
+        var secondUser = (await first.CreateUser(new NewUser("mech2b", "Second", Role.Mechanic), "hash", Now)).Value!.Id;
+
+        var results = await Task.WhenAll(
+            first.ChangeStatus(id, new StatusChangeInput(firstUser, RequestStatus.Accepted, null, null, null, null), Now.AddMinutes(1)),
+            second.ChangeStatus(id, new StatusChangeInput(secondUser, RequestStatus.Accepted, null, null, null, null), Now.AddMinutes(1)));
+
+        Assert.All(results, r => Assert.Equal(StoreStatus.Ok, r.Status));
+        var after = (await first.GetRequest(id))!;
+        Assert.Equal(RequestStatus.Accepted, after.Request.Status);
+        Assert.Single(after.Changes, c => c.ToStatus == RequestStatus.Accepted);
+        Assert.Contains(after.Request.AssignedUserId, new long?[] { firstUser, secondUser });
+        Assert.All(results, r => Assert.Equal(after.Request.AssignedUserId, r.Value!.Request.AssignedUserId));
+    }
 }
