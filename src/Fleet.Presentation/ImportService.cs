@@ -49,8 +49,9 @@ public sealed class ImportService
         }
     }
 
+    // The database layer wraps a driver error (a missing table, a dropped connection) in its own exception.
     private static bool IsStoreFailure(Exception e) =>
-        e is DbException or FleetStoreException or InvalidOperationException or TimeoutException;
+        e is DbException or FleetStoreException or InvalidOperationException or TimeoutException || e.InnerException is DbException;
 
     // Writes the failed run when the database still answers; when it does not, the summary alone says what happened.
     private async Task<ImportSummary> Fail(long? userId, Instant now, ErrorCode code)
