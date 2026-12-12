@@ -1,4 +1,5 @@
 using Fleet.Core;
+using Fleet.Presentation.I18n;
 using QRCoder;
 
 namespace Fleet.Presentation.ViewModels;
@@ -11,6 +12,7 @@ public sealed class VehicleQrViewModel : ViewModelBase
     private readonly Session _session;
     private readonly IFileSaver _saver;
     private readonly Vehicle _vehicle;
+    private string _statusText = string.Empty;
 
     public VehicleQrViewModel(Session session, AppState state, IFileSaver saver, Vehicle vehicle)
     {
@@ -40,13 +42,38 @@ public sealed class VehicleQrViewModel : ViewModelBase
 
     public string ErrorText { get; } = string.Empty;
 
+    public string StatusText
+    {
+        get => _statusText;
+        private set => SetProperty(ref _statusText, value);
+    }
+
     // Saving and printing are open to every signed-in role.
     public bool CanSave => _session.Can(PermissionAction.ViewVehicles) && Png.Length > 0;
 
     public string FileName => "qr-" + string.Concat(_vehicle.FleetNumber.Select(c => Array.IndexOf(Path.GetInvalidFileNameChars(), c) >= 0 ? '_' : c)) + ".png";
 
     // Null when the role may not save or there is no code; otherwise what the file dialog answered.
-    public async Task<FileSaveResult?> SavePng() => CanSave ? await _saver.Save(FileName, "PNG|*.png", Png) : null;
+    public async Task<FileSaveResult?> SavePng()
+    {
+        StatusText = string.Empty;
+        if (!CanSave)
+        {
+            return null;
+        }
+
+        var result = await _saver.Save(FileName, "PNG|*.png", Png);
+        StatusText = result switch
+        {
+            FileSaveResult.Saved => Translator.T(Locale.Ru, MessageKey.Qr_Saved),
+            FileSaveResult.Failed => Translator.T(Locale.Ru, MessageKey.Qr_SaveFailed),
+            _ => string.Empty,
+        };
+        return result;
+    }
+
+    // The view prints only when this says so: the role check is made here, not by the button alone.
+    public CommandResult Print() => CanSave ? CommandResult.Success : CommandResult.Ignored;
 
     // A PNG of the QR code for the text, at least 400 pixels on a side.
     private static byte[] Render(string text)

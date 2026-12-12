@@ -28,6 +28,11 @@ public partial class VehicleQrDialog : Window
 
     private void OnPrint(object sender, RoutedEventArgs e)
     {
+        if (!((VehicleQrViewModel)DataContext).Print().Ok)
+        {
+            return;
+        }
+
         var dialog = new PrintDialog();
         if (dialog.ShowDialog() == true)
         {
