@@ -558,7 +558,7 @@ public class RequestsTests
     public async Task S4_11_A_safe_link_goes_to_the_launcher_and_the_button_shows_only_for_it()
     {
         await using var rig = await Rig.Create();
-        var id = await rig.Add(await rig.Car(), await rig.Cat(), link: "https://example.com/photo");
+        var id = await rig.Add(await rig.Car(), await rig.Cat(), link: "https://drive.google.com/open?id=abc123");
         await rig.Details.Load(id);
 
         Assert.True(rig.Details.CanOpenAttachment);
@@ -566,12 +566,13 @@ public class RequestsTests
         var result = rig.Details.OpenAttachment();
 
         Assert.True(result.Ok);
-        Assert.StartsWith("https://example.com/photo", Assert.Single(rig.Launcher.Opened), StringComparison.Ordinal);
+        Assert.StartsWith("https://drive.google.com/open?id=abc123", Assert.Single(rig.Launcher.Opened), StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData("javascript:alert(1)")]
     [InlineData("file:///C:/Windows/system32/calc.exe")]
+    [InlineData("https://example.com/photo")]
     public async Task S4_11_A_link_that_is_not_safe_is_not_opened_and_is_shown_as_text(string link)
     {
         await using var rig = await Rig.Create();
