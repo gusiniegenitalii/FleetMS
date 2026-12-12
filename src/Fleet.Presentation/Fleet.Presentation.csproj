@@ -15,5 +15,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Fleet.Core\Fleet.Core.csproj" />
     <ProjectReference Include="..\Fleet.Data\Fleet.Data.csproj" />
+    <ProjectReference Include="..\Fleet.Sheets\Fleet.Sheets.csproj" />
   </ItemGroup>
 </Project>
