@@ -188,6 +188,8 @@ public sealed class RequestDetailsViewModel : ViewModelBase
         return CommandResult.Success;
     }
 
+    private StatusTarget? FirstTarget() => _targets.Count > 0 ? _targets[0] : null;
+
     private static string StatusTitle(RequestStatus status) => Translator.T(Locale.Ru, Enum.Parse<MessageKey>("Status_" + status));
 
     private TimeZoneInfo Zone() => TimeZoneInfo.FindSystemTimeZoneById(_state.Settings!.DisplayTimeZone);
@@ -204,14 +206,14 @@ public sealed class RequestDetailsViewModel : ViewModelBase
                 .Where(status => StatusRules.IsAllowed(details.Request.Status, status))
                 .Select(status => new StatusTarget(status, StatusTitle(status)))
                 .ToList();
-        _selectedTarget = _targets.FirstOrDefault(target => target.Status == chosen) ?? _targets.FirstOrDefault();
+        _selectedTarget = _targets.FirstOrDefault(target => target.Status == chosen) ?? FirstTarget();
         if (resetForm)
         {
             _diagnosisText = string.Empty;
             _workDoneText = string.Empty;
             _partsNote = string.Empty;
             _rejectReason = string.Empty;
-            _selectedTarget = _targets.FirstOrDefault();
+            _selectedTarget = FirstTarget();
         }
 
         History.Clear();
