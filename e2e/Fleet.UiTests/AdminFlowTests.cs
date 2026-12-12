@@ -82,5 +82,9 @@ public class AdminFlowTests
         Assert.Equal(Translator.T(Locale.Ru, MessageKey.Qr_Title), dialog.Title);
         Assert.Equal("T-17 | A412BK142 | Kamaz 5320", Ui.Find(dialog, "QrCaption").Name);
         Assert.False(string.IsNullOrWhiteSpace(Ui.Find(dialog, "QrImage").Name));
+        foreach (var id in new[] { "SavePngButton", "PrintButton", "CloseButton" })
+        {
+            Assert.False(string.IsNullOrWhiteSpace(Ui.Find(dialog, id).Name), $"{id} has no accessible name.");
+        }
     }
 }
