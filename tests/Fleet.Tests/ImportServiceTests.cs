@@ -53,6 +53,9 @@ public class ImportServiceTests
             return new Rig(db, store, session);
         }
 
+        // Removes the tables so that every later store call fails the way a lost database does.
+        public Task BreakDatabase() => _db.ExecuteAsync($"DROP SCHEMA \"{_db.Schema}\" CASCADE");
+
         public async Task<Vehicle> AddCar(string number) =>
             (await Store.CreateVehicle(new VehicleInput(number, "P" + number, "Make", "Model", null, null), Start)).Value!;
 
@@ -211,6 +214,19 @@ public class ImportServiceTests
     }
 
     [Fact]
+    public async Task S3_13_A_database_failure_in_the_middle_of_a_run_is_reported_and_does_not_throw()
+    {
+        await using var rig = await Rig.Create();
+        rig.Source.Values = Sheet(Answer("31"));
+        await rig.BreakDatabase();
+
+        var summary = await rig.Service.Run(null, rig.Clock.Now);
+
+        Assert.NotNull(summary!.Error);
+        Assert.Equal(0, summary.Imported);
+    }
+
+    [Fact]
     public async Task S3_13_A_sheet_without_the_required_titles_is_recorded_as_headers_invalid()
     {
         await using var rig = await Rig.Create();
@@ -262,5 +278,37 @@ public class ImportServiceTests
         Assert.Equal(ErrorCode.SheetUnavailable, result.Error);
         Assert.Equal(Translator.T(Locale.Ru, MessageKey.Error_SheetUnavailable), model.ErrorText);
         Assert.Equal(1, rig.Source.Reads);
+    }
+
+    [Fact]
+    public async Task BUG_1_A_click_while_the_timer_import_runs_says_so_instead_of_showing_nothing()
+    {
+        await using var rig = await Rig.Create(Role.Mechanic);
+        var release = new TaskCompletionSource();
+        rig.Source.Gate = () => release.Task;
+        var model = new ImportViewModel(rig.Session, rig.State, rig.Store, rig.Clock, rig.Service);
+        var timerRun = rig.Service.Run(null, rig.Clock.Now);
+
+        var result = await model.RunImport();
+
+        Assert.False(result.Ok);
+        Assert.False(model.IsBusy);
+        Assert.Equal(Translator.T(Locale.Ru, MessageKey.Import_AlreadyRunning), model.SummaryText);
+        release.SetResult();
+        await timerRun;
+    }
+
+    [Fact]
+    public async Task BUG_2_The_runs_list_reports_that_it_is_empty_until_a_run_is_recorded()
+    {
+        await using var rig = await Rig.Create(Role.Admin);
+        var model = new ImportViewModel(rig.Session, rig.State, rig.Store, rig.Clock, rig.Service);
+
+        await model.Refresh();
+        Assert.True(model.HasNoRuns);
+
+        await model.RunImport();
+        Assert.False(model.HasNoRuns);
+        Assert.Single(model.Runs);
     }
 }

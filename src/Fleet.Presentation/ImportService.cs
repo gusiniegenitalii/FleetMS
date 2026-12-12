@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Globalization;
 using System.Text;
 using Fleet.Core;
@@ -37,9 +38,32 @@ public sealed class ImportService
         {
             return await Execute(userId, now, cancellation);
         }
+        catch (Exception e) when (IsStoreFailure(e))
+        {
+            // The database failed in the middle of a run: the run is reported, not thrown into the window or the timer.
+            return await Fail(userId, now, e is FleetStoreException store ? store.Code : ErrorCode.DatabaseUnavailable);
+        }
         finally
         {
             Interlocked.Exchange(ref _running, 0);
+        }
+    }
+
+    // The database layer wraps a driver error (a missing table, a dropped connection) in its own exception.
+    private static bool IsStoreFailure(Exception e) =>
+        e is DbException or FleetStoreException or InvalidOperationException or TimeoutException || e.InnerException is DbException;
+
+    // Writes the failed run when the database still answers; when it does not, the summary alone says what happened.
+    private async Task<ImportSummary> Fail(long? userId, Instant now, ErrorCode code)
+    {
+        var summary = new ImportSummary(0, 0, 0, 0, code, Array.Empty<RowIssue>());
+        try
+        {
+            return await Finish(userId, now, summary);
+        }
+        catch (Exception e) when (IsStoreFailure(e))
+        {
+            return summary;
         }
     }
 
