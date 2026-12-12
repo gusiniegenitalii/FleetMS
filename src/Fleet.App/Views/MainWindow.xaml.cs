@@ -11,6 +11,7 @@ public partial class MainWindow : Window
         UsersViewModel users,
         VehiclesViewModel vehicles,
         CategoriesViewModel categories,
+        ImportViewModel import,
         Func<Vehicle?, VehicleEditViewModel> editFactory,
         Func<Vehicle, VehicleQrViewModel> qrFactory)
     {
@@ -19,6 +20,7 @@ public partial class MainWindow : Window
         UsersPanel.DataContext = users;
         VehiclesPanel.DataContext = vehicles;
         CategoriesPanel.DataContext = categories;
+        ImportPanel.DataContext = import;
         VehiclesPanel.OpenEdit = vehicle => new VehicleEditDialog(editFactory(vehicle)) { Owner = this }.ShowDialog();
         VehiclesPanel.OpenQr = vehicle => new VehicleQrDialog(qrFactory(vehicle)) { Owner = this }.ShowDialog();
         shell.PropertyChanged += async (_, e) =>
@@ -38,6 +40,9 @@ public partial class MainWindow : Window
                     break;
                 case MenuSection.Categories:
                     await categories.Refresh();
+                    break;
+                case MenuSection.Import:
+                    await import.Refresh();
                     break;
             }
         };

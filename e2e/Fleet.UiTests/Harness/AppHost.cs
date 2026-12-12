@@ -49,7 +49,7 @@ public sealed class AppHost : IDisposable
     }
 
     // settingsJson null means that no settings file exists yet.
-    public static AppHost Start(string? settingsJson = null)
+    public static AppHost Start(string? settingsJson = null, string? testSheetPath = null)
     {
         var directory = Path.Combine(Path.GetTempPath(), "fleet-ui-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
@@ -62,6 +62,11 @@ public sealed class AppHost : IDisposable
         var app = FindApp();
         var info = new ProcessStartInfo(app) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(app)! };
         info.Environment["FLEET_SETTINGS_PATH"] = settingsPath;
+        if (testSheetPath is not null)
+        {
+            info.Environment["FLEET_TEST_SHEET"] = testSheetPath;
+        }
+
         var process = Process.Start(info) ?? throw new InvalidOperationException("The application did not start.");
         return new AppHost(directory, settingsPath, process, Application.Attach(process.Id), new UIA3Automation());
     }

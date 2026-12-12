@@ -4,7 +4,9 @@ using Fleet.App.Views;
 using Fleet.Core;
 using Fleet.Data;
 using Fleet.Presentation;
+using Fleet.Presentation.Jobs;
 using Fleet.Presentation.ViewModels;
+using Fleet.Sheets;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 
@@ -27,6 +29,10 @@ public partial class App : Application
 
         var services = new ServiceCollection();
         services.AddSingleton<IClock, SystemClock>();
+        services.AddSingleton<ISheetSource>(_ =>
+            Environment.GetEnvironmentVariable(TestSheetSource.EnvironmentVariable) is { Length: > 0 } testSheet
+                ? (ISheetSource)new TestSheetSource(testSheet)
+                : new GoogleSheetSource());
         services.AddSingleton<ISecretProtector, DpapiProtector>();
         services.AddSingleton<ISettingsStore>(provider => new JsonSettingsStore(provider.GetRequiredService<ISecretProtector>()));
         services.AddSingleton<IDialogs, WindowsDialogs>();
@@ -65,13 +71,19 @@ public partial class App : Application
         {
             var store = state.Store!;
             var vehicles = new VehiclesViewModel(session, store, clock, dialogs);
-            return new MainWindow(
+            var import = new ImportService(_services.GetRequiredService<ISheetSource>(), store, state, clock);
+            var window = new MainWindow(
                 new ShellViewModel(session, navigator, audit),
                 new UsersViewModel(session, store, clock, audit),
                 vehicles,
                 new CategoriesViewModel(session, store),
+                new ImportViewModel(session, state, store, clock, import),
                 vehicle => new VehicleEditViewModel(vehicles, session, clock, vehicle),
                 vehicle => new VehicleQrViewModel(session, state, saver, vehicle));
+            var job = new ImportJob(import, state, session, clock, TimeProvider.System);
+            window.Loaded += (_, _) => job.Start();
+            window.Closed += (_, _) => job.Dispose();
+            return window;
         });
 
         _startup = new StartupFlow(settings, protector, openStore, navigator, state);
