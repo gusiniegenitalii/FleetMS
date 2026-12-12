@@ -16,11 +16,13 @@
               AutomationProperties.AutomationId="RunImportButton" />
     </StackPanel>
     <TextBlock DockPanel.Dock="Top" Text="{Binding SummaryText}" TextWrapping="Wrap" Margin="0,0,0,8"
-               AutomationProperties.Name="{Binding SummaryText}" AutomationProperties.AutomationId="ImportSummary" />
+               AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="{Binding SummaryText}" AutomationProperties.AutomationId="ImportSummary" />
     <ListBox DockPanel.Dock="Top" MaxHeight="160" ItemsSource="{Binding Issues}" Margin="0,0,0,8"
-             AutomationProperties.Name="{Binding Texts[Import_Title]}" AutomationProperties.AutomationId="ImportIssues" />
+             AutomationProperties.Name="{Binding Texts[Import_IssuesTitle]}" AutomationProperties.AutomationId="ImportIssues" />
     <TextBlock DockPanel.Dock="Top" Text="{Binding Texts[Import_RunsTitle]}" FontWeight="SemiBold" Margin="0,0,0,4"
                AutomationProperties.HeadingLevel="Level2" />
+    <TextBlock DockPanel.Dock="Top" Text="{Binding Texts[Import_NoRuns]}" Margin="0,0,0,4"
+               Visibility="{Binding HasNoRuns, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="ImportNoRuns" />
     <ListBox ItemsSource="{Binding Runs}" AutomationProperties.Name="{Binding Texts[Import_RunsTitle]}" AutomationProperties.AutomationId="ImportRuns" />
   </DockPanel>
 </UserControl>

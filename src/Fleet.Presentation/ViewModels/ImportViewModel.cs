@@ -46,6 +46,8 @@ public sealed class ImportViewModel : ViewModelBase
         private set => SetProperty(ref _errorText, value);
     }
 
+    public bool HasNoRuns => Runs.Count == 0;
+
     public bool IsBusy
     {
         get => _isBusy;
@@ -77,6 +79,8 @@ public sealed class ImportViewModel : ViewModelBase
             var summary = await _service.Run(_session.User!.Id, _clock.Now);
             if (summary is null)
             {
+                // The timer is running the import: say so, a click that shows nothing looks broken.
+                SummaryText = Translator.T(Locale.Ru, MessageKey.Import_AlreadyRunning);
                 return CommandResult.Ignored;
             }
 
@@ -125,5 +129,7 @@ public sealed class ImportViewModel : ViewModelBase
                 ("failed", run.Failed));
             Runs.Add(run.ErrorCode is { } code ? line + " " + Message(code) : line);
         }
+
+        OnPropertyChanged(nameof(HasNoRuns));
     }
 }
