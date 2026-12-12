@@ -54,6 +54,18 @@
           </Style>
         </v:CategoriesView.Style>
       </v:CategoriesView>
+      <v:ImportView x:Name="ImportPanel">
+        <v:ImportView.Style>
+          <Style TargetType="v:ImportView">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding DataContext.CurrentSection, RelativeSource={RelativeSource AncestorType=Window}}" Value="Import">
+                <Setter Property="Visibility" Value="Visible" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </v:ImportView.Style>
+      </v:ImportView>
     </Grid>
   </DockPanel>
 </Window>
