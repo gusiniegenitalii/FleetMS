@@ -651,4 +651,101 @@ public class RequestsTests
         Assert.False((await other.Refresh()).Ok);
         Assert.Empty(other.Items);
     }
+
+    [Fact]
+    public async Task BUG_3_A_row_chosen_while_the_list_reloads_is_opened_when_the_reload_ends()
+    {
+        await using var rig = await Rig.Create();
+        var car = await rig.Car();
+        var category = await rig.Cat();
+        await rig.Add(car, category, urgency: Urgency.High);
+        var second = await rig.Add(car, category, urgency: Urgency.Low);
+        await rig.Requests.Refresh();
+        var chosen = rig.Requests.Items.Single(i => i.Id == second);
+
+        var reload = rig.Requests.Refresh();
+        var open = await rig.Requests.Open(chosen);
+        await reload;
+
+        Assert.False(open.Ok);
+        Assert.Equal(Translator.T(Locale.Ru, MessageKey.RequestDetails_Title, ("id", second)), rig.Details.Title);
+    }
+
+    [Fact]
+    public async Task BUG_3_A_request_asked_for_while_a_status_change_runs_is_shown_when_it_ends()
+    {
+        await using var rig = await Rig.Create();
+        var car = await rig.Car();
+        var category = await rig.Cat();
+        var first = await rig.Add(car, category);
+        var other = await rig.Add(car, category);
+        await rig.Details.Load(first);
+        rig.Details.SelectedTarget = rig.Details.Targets.Single(t => t.Status == RequestStatus.Accepted);
+
+        var change = rig.Details.ChangeStatus();
+        var load = await rig.Details.Load(other);
+        await change;
+
+        Assert.False(load.Ok);
+        Assert.Equal(RequestStatus.Accepted, await rig.StatusOf(first));
+        Assert.Equal(Translator.T(Locale.Ru, MessageKey.RequestDetails_Title, ("id", other)), rig.Details.Title);
+        Assert.Equal(RequestStatus.New, rig.Details.Status);
+    }
+
+    [Fact]
+    public async Task BUG_4_Every_refusal_is_shown_at_the_field_it_is_about_and_cleared_by_the_next_command()
+    {
+        await using var rig = await Rig.Create();
+        var id = await rig.Add(await rig.Car(), await rig.Cat());
+        await rig.Move(id, RequestStatus.Accepted, RequestStatus.Diagnosing);
+        await rig.Details.Load(id);
+
+        rig.Details.SelectedTarget = rig.Details.Targets.Single(t => t.Status == RequestStatus.NeedsRepair);
+        await rig.Details.ChangeStatus();
+        Assert.Equal(T(MessageKey.Error_DiagnosisRequired), rig.Details.DiagnosisError);
+
+        rig.Details.DiagnosisText = new string('a', 2001);
+        await rig.Details.ChangeStatus();
+        Assert.Equal(T(MessageKey.Error_DiagnosisTooLong), rig.Details.DiagnosisError);
+
+        rig.Details.DiagnosisText = "ok";
+        rig.Details.PartsNote = new string('b', 501);
+        await rig.Details.ChangeStatus();
+        Assert.Equal(string.Empty, rig.Details.DiagnosisError);
+        Assert.Equal(T(MessageKey.Error_PartsTooLong), rig.Details.PartsNoteError);
+
+        rig.Details.PartsNote = string.Empty;
+        rig.Details.SelectedTarget = rig.Details.Targets.Single(t => t.Status == RequestStatus.Rejected);
+        await rig.Details.ChangeStatus();
+        Assert.Equal(T(MessageKey.Error_RejectReasonRequired), rig.Details.RejectReasonError);
+        Assert.Equal(string.Empty, rig.Details.PartsNoteError);
+
+        rig.Details.RejectReason = new string('c', 501);
+        await rig.Details.ChangeStatus();
+        Assert.Equal(T(MessageKey.Error_RejectReasonTooLong), rig.Details.RejectReasonError);
+    }
+
+    [Fact]
+    public async Task BUG_4_The_work_text_and_a_refused_transition_have_their_own_fields()
+    {
+        await using var rig = await Rig.Create();
+        var id = await rig.Add(await rig.Car(), await rig.Cat());
+        await rig.Move(id, RequestStatus.Accepted, RequestStatus.Diagnosing, RequestStatus.NeedsRepair, RequestStatus.InRepair);
+        await rig.Details.Load(id);
+        rig.Details.SelectedTarget = rig.Details.Targets.Single(t => t.Status == RequestStatus.Checking);
+
+        await rig.Details.ChangeStatus();
+        Assert.Equal(T(MessageKey.Error_WorkRequired), rig.Details.WorkDoneError);
+
+        rig.Details.WorkDoneText = new string('w', 2001);
+        await rig.Details.ChangeStatus();
+        Assert.Equal(T(MessageKey.Error_WorkTooLong), rig.Details.WorkDoneError);
+
+        rig.Details.WorkDoneText = "done";
+        await rig.Move(id, RequestStatus.Checking);
+        rig.Details.SelectedTarget = new StatusTarget(RequestStatus.Accepted, "x");
+        await rig.Details.ChangeStatus();
+        Assert.Equal(T(MessageKey.Error_TransitionNotAllowed), rig.Details.TargetError);
+        Assert.Equal(string.Empty, rig.Details.WorkDoneError);
+    }
 }
