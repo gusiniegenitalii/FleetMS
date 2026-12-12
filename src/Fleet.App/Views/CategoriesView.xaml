@@ -3,12 +3,17 @@
              AutomationProperties.AutomationId="CategoriesView">
   <UserControl.Resources>
     <c:ActiveTitleConverter x:Key="ActiveTitle" />
+    <c:InverseBooleanConverter x:Key="Not" />
+    <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
   </UserControl.Resources>
   <DockPanel>
     <c:PageTitle DockPanel.Dock="Top" Text="{Binding Texts[Categories_Title]}" />
     <c:Notice DockPanel.Dock="Top" Kind="Error" Text="{Binding ErrorText}" Margin="0,0,0,8" AutomationProperties.AutomationId="CategoriesError" />
-    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-      <c:LabeledTextBox x:Name="NameBox" Width="300" Label="{Binding Texts[Field_CategoryName]}" AutomationId="CategoryNameField" Margin="0,0,16,0" />
+    <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Height="4" Margin="0,0,0,8"
+                 Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}"
+                 AutomationProperties.Name="{Binding Texts[Status_Busy]}" AutomationProperties.AutomationId="CategoriesBusy" />
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8" IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}">
+      <c:LabeledTextBox x:Name="NameBox" Width="300" Label="{Binding Texts[Field_CategoryName]}" Error="{Binding NameError}" AutomationId="CategoryNameField" Margin="0,0,16,0" />
       <Button Content="{Binding Texts[Categories_Create]}" VerticalAlignment="Bottom" Click="OnCreate"
               AutomationProperties.AutomationId="CreateCategoryButton" />
       <Button Content="{Binding Texts[Categories_Rename]}" VerticalAlignment="Bottom" Click="OnRename"

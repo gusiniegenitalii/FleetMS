@@ -81,7 +81,8 @@ public class CategoriesTests
 
         Assert.Equal(ErrorCode.CategoryTaken, duplicate.Error);
         Assert.Equal(ErrorCode.CategoryTaken, rename.Error);
-        Assert.Equal(Text(ErrorCode.CategoryTaken), rig.Categories.ErrorText);
+        Assert.Equal(Text(ErrorCode.CategoryTaken), rig.Categories.NameError);
+        Assert.Equal(string.Empty, rig.Categories.ErrorText);
         Assert.Equal(2, rig.Categories.Items.Count);
         Assert.Equal("Engine", (await rig.Store.GetCategory(engine.Id))!.Name);
     }

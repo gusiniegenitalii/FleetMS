@@ -11,6 +11,7 @@ public sealed class CategoriesViewModel : ViewModelBase
     private readonly IFleetStore _store;
     private bool _isBusy;
     private string _errorText = string.Empty;
+    private string _nameError = string.Empty;
 
     public CategoriesViewModel(Session session, IFleetStore store)
     {
@@ -30,6 +31,13 @@ public sealed class CategoriesViewModel : ViewModelBase
     {
         get => _errorText;
         private set => SetProperty(ref _errorText, value);
+    }
+
+    // The text of a name error, shown next to the name field; other errors go to ErrorText.
+    public string NameError
+    {
+        get => _nameError;
+        private set => SetProperty(ref _nameError, value);
     }
 
     public Task<CommandResult> Refresh() => Run(async () =>
@@ -97,7 +105,15 @@ public sealed class CategoriesViewModel : ViewModelBase
 
     private CommandResult Fail(ErrorCode code)
     {
-        ErrorText = Message(code);
+        if (code is ErrorCode.CategoryNameRequired or ErrorCode.CategoryNameTooLong or ErrorCode.CategoryTaken)
+        {
+            NameError = Message(code);
+        }
+        else
+        {
+            ErrorText = Message(code);
+        }
+
         return CommandResult.Failed(code);
     }
 
@@ -110,6 +126,7 @@ public sealed class CategoriesViewModel : ViewModelBase
 
         IsBusy = true;
         ErrorText = string.Empty;
+        NameError = string.Empty;
         try
         {
             return await action();
