@@ -3,6 +3,7 @@
              AutomationProperties.AutomationId="VehiclesView">
   <UserControl.Resources>
     <c:ActiveTitleConverter x:Key="ActiveTitle" />
+    <c:DateTitleConverter x:Key="DateTitle" />
   </UserControl.Resources>
   <DockPanel>
     <c:PageTitle DockPanel.Dock="Top" Text="{Binding Texts[Vehicles_Title]}" />
@@ -33,7 +34,7 @@
         <DataGridTextColumn x:Name="MakeColumn" Binding="{Binding Make}" Width="*" />
         <DataGridTextColumn x:Name="ModelColumn" Binding="{Binding Model}" Width="*" />
         <DataGridTextColumn x:Name="MileageColumn" Binding="{Binding MileageKm}" Width="*" />
-        <DataGridTextColumn x:Name="ServiceColumn" Binding="{Binding LastServiceOn}" Width="*" />
+        <DataGridTextColumn x:Name="ServiceColumn" Binding="{Binding LastServiceOn, Converter={StaticResource DateTitle}}" Width="*" />
         <DataGridTextColumn x:Name="ActiveColumn" Binding="{Binding IsActive, Converter={StaticResource ActiveTitle}}" Width="*" />
       </DataGrid.Columns>
     </DataGrid>
