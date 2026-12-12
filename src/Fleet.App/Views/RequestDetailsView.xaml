@@ -25,10 +25,15 @@
                    AutomationProperties.AutomationId="RequestTitle" />
         <c:Notice Kind="Error" Text="{Binding ErrorText}" Margin="0,0,0,8" AutomationProperties.AutomationId="RequestDetailsError" />
         <c:StatusBadge Status="{Binding Status}" HorizontalAlignment="Left" Margin="0,0,0,8" AutomationProperties.AutomationId="RequestStatusBadge" />
+        <TextBlock Text="{Binding Texts[RequestDetails_Vehicle]}" FontWeight="SemiBold" />
         <TextBlock Text="{Binding VehicleText}" Margin="0,0,0,4" AutomationProperties.AutomationId="RequestVehicle" />
+        <TextBlock Text="{Binding Texts[Requests_FilterCategory]}" FontWeight="SemiBold" />
         <TextBlock Text="{Binding CategoryText}" Margin="0,0,0,4" AutomationProperties.AutomationId="RequestCategory" />
+        <TextBlock Text="{Binding Texts[Requests_FilterUrgency]}" FontWeight="SemiBold" />
         <TextBlock Text="{Binding UrgencyText}" Margin="0,0,0,4" AutomationProperties.AutomationId="RequestUrgency" />
+        <TextBlock Text="{Binding Texts[RequestDetails_Created]}" FontWeight="SemiBold" />
         <TextBlock Text="{Binding CreatedText}" Margin="0,0,0,4" AutomationProperties.AutomationId="RequestCreated" />
+        <TextBlock Text="{Binding Texts[RequestDetails_Assignee]}" FontWeight="SemiBold" />
         <TextBlock Text="{Binding AssigneeText}" Margin="0,0,0,8" AutomationProperties.AutomationId="RequestAssignee" />
         <TextBlock Text="{Binding Texts[RequestDetails_Description]}" FontWeight="SemiBold" />
         <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="0,0,0,8" AutomationProperties.AutomationId="RequestDescription" />
@@ -61,11 +66,11 @@
                     AutomationProperties.AutomationId="RequestForm">
           <TextBlock Text="{Binding Texts[RequestDetails_FormTitle]}" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level3" Margin="0,0,0,4" />
           <c:LabeledComboBox Label="{Binding Texts[RequestDetails_TargetStatus]}" Items="{Binding Targets}" DisplayMemberPath="Title"
-                             SelectedItem="{Binding SelectedTarget}" AutomationId="TargetStatusField" />
-          <c:LabeledTextBox Label="{Binding Texts[RequestDetails_Diagnosis]}" Text="{Binding DiagnosisText}" MaxLength="2000" AutomationId="DiagnosisField" />
-          <c:LabeledTextBox Label="{Binding Texts[RequestDetails_WorkDone]}" Text="{Binding WorkDoneText}" MaxLength="2000" AutomationId="WorkDoneField" />
-          <c:LabeledTextBox Label="{Binding Texts[RequestDetails_PartsNote]}" Text="{Binding PartsNote}" MaxLength="500" AutomationId="PartsNoteField" />
-          <c:LabeledTextBox Label="{Binding Texts[RequestDetails_RejectReason]}" Text="{Binding RejectReason}" MaxLength="500" AutomationId="RejectReasonField" />
+                             SelectedItem="{Binding SelectedTarget}" Error="{Binding TargetError}" AutomationId="TargetStatusField" />
+          <c:LabeledTextBox Label="{Binding Texts[RequestDetails_Diagnosis]}" Text="{Binding DiagnosisText}" MaxLength="2000" Error="{Binding DiagnosisError}" AutomationId="DiagnosisField" />
+          <c:LabeledTextBox Label="{Binding Texts[RequestDetails_WorkDone]}" Text="{Binding WorkDoneText}" MaxLength="2000" Error="{Binding WorkDoneError}" AutomationId="WorkDoneField" />
+          <c:LabeledTextBox Label="{Binding Texts[RequestDetails_PartsNote]}" Text="{Binding PartsNote}" MaxLength="500" Error="{Binding PartsNoteError}" AutomationId="PartsNoteField" />
+          <c:LabeledTextBox Label="{Binding Texts[RequestDetails_RejectReason]}" Text="{Binding RejectReason}" MaxLength="500" Error="{Binding RejectReasonError}" AutomationId="RejectReasonField" />
           <Button Content="{Binding Texts[RequestDetails_Apply]}" HorizontalAlignment="Left" Click="OnApply" AutomationProperties.AutomationId="ApplyStatusButton" />
         </StackPanel>
         <ProgressBar IsIndeterminate="True" Height="4" Margin="0,8,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}"
