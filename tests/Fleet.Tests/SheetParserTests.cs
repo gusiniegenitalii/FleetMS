@@ -158,4 +158,35 @@ public class SheetParserTests
         Assert.True(result.IsOk);
         Assert.Equal("31", Assert.Single(result.Value!).Vehicle);
     }
+
+    [Fact]
+    public void S3_1_Numbers_of_any_kind_are_read_as_the_time_serial()
+    {
+        foreach (var cell in new object[] { 2.5, 2.5f, 2.5m, 2L, 2, (short)2, (byte)2 })
+        {
+            var sheet = Sheet(
+                Row("time", "car", "kind", "text", "urgency", "file"),
+                Row(cell, "31", "Brakes", "x", "low"));
+
+            var result = SheetParser.Parse(sheet, Names);
+
+            Assert.Equal(Convert.ToDouble(cell, System.Globalization.CultureInfo.InvariantCulture), Assert.Single(result.Value!).TimestampSerial);
+        }
+    }
+
+    [Fact]
+    public void S3_1_Numbers_and_other_values_in_a_text_column_become_text()
+    {
+        var sheet = Sheet(
+            Row("time", "car", "kind", "text", "urgency", "file", null),
+            Row(1.0, 31.9m, 31.9f, true, 7L, null, "x"));
+
+        var result = SheetParser.Parse(sheet, Names);
+
+        var row = Assert.Single(result.Value!);
+        Assert.Equal("31", row.Vehicle);
+        Assert.Equal("31", row.Category);
+        Assert.Equal("True", row.Description);
+        Assert.Equal("7", row.Urgency);
+    }
 }
