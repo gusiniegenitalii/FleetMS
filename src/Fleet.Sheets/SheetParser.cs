@@ -17,13 +17,13 @@ public static class SheetParser
             return new Result<IReadOnlyList<SheetRow>>(null, ErrorCode.SheetHeadersInvalid);
         }
 
-        var titles = values[0].Select(cell => Text.Fold(AsText(cell) ?? string.Empty)).ToList();
-        var timestamp = titles.IndexOf(Text.Fold(headers.Timestamp));
-        var vehicle = titles.IndexOf(Text.Fold(headers.Vehicle));
-        var category = titles.IndexOf(Text.Fold(headers.Category));
-        var description = titles.IndexOf(Text.Fold(headers.Description));
-        var urgency = titles.IndexOf(Text.Fold(headers.Urgency));
-        var attachment = titles.IndexOf(Text.Fold(headers.Attachment));
+        var titles = values[0].Select(cell => Folded(AsText(cell))).ToList();
+        var timestamp = titles.IndexOf(Folded(headers.Timestamp));
+        var vehicle = titles.IndexOf(Folded(headers.Vehicle));
+        var category = titles.IndexOf(Folded(headers.Category));
+        var description = titles.IndexOf(Folded(headers.Description));
+        var urgency = titles.IndexOf(Folded(headers.Urgency));
+        var attachment = titles.IndexOf(Folded(headers.Attachment));
         if (new[] { timestamp, vehicle, category, description, urgency }.Any(index => index < 0))
         {
             return new Result<IReadOnlyList<SheetRow>>(null, ErrorCode.SheetHeadersInvalid);
@@ -50,6 +50,8 @@ public static class SheetParser
 
         return new Result<IReadOnlyList<SheetRow>>(rows, null);
     }
+
+    private static string Folded(string? text) => Text.Fold((text ?? string.Empty).Trim());
 
     // The API leaves out the empty cells at the end of a row.
     private static object? Cell(IReadOnlyList<object?> cells, int index) => index < cells.Count ? cells[index] : null;
