@@ -1,10 +1,13 @@
 using Fleet.Core;
+using QRCoder;
 
 namespace Fleet.Presentation.ViewModels;
 
 // The QR dialog: the code holds the form address with the vehicle number put in, the caption names the vehicle.
 public sealed class VehicleQrViewModel : ViewModelBase
 {
+    private const int MinimumSide = 400;
+
     private readonly Session _session;
     private readonly IFileSaver _saver;
     private readonly Vehicle _vehicle;
@@ -21,7 +24,7 @@ public sealed class VehicleQrViewModel : ViewModelBase
         if (link.IsOk)
         {
             Url = link.Value!;
-            Png = QrCodes.Png(Url);
+            Png = Render(Url);
         }
         else
         {
@@ -44,4 +47,13 @@ public sealed class VehicleQrViewModel : ViewModelBase
 
     // Null when the role may not save or there is no code; otherwise what the file dialog answered.
     public async Task<FileSaveResult?> SavePng() => CanSave ? await _saver.Save(FileName, "PNG|*.png", Png) : null;
+
+    // A PNG of the QR code for the text, at least 400 pixels on a side.
+    private static byte[] Render(string text)
+    {
+        using var generator = new QRCodeGenerator();
+        using var data = generator.CreateQrCode(text, QRCodeGenerator.ECCLevel.Q);
+        var pixelsPerModule = Math.Max(10, (MinimumSide + data.ModuleMatrix.Count - 1) / data.ModuleMatrix.Count);
+        return new PngByteQRCode(data).GetGraphic(pixelsPerModule);
+    }
 }

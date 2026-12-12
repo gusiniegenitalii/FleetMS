@@ -4,6 +4,7 @@ using Fleet.Presentation;
 using Fleet.Presentation.I18n;
 using Fleet.Presentation.ViewModels;
 using Fleet.Tests.Helpers;
+using QRCoder;
 
 namespace Fleet.Tests;
 
@@ -380,7 +381,11 @@ public class VehiclesTests
 
         var expectedUrl = FormLink.Build(Builders.ValidSettings().FormUrlTemplate, "31 A").Value!;
         Assert.Equal(expectedUrl, qr.Url);
-        Assert.Equal(QrCodes.Png(expectedUrl), qr.Png);
+        // An independent render of the expected address: the picture carries exactly that text.
+        using var generator = new QRCodeGenerator();
+        using var expectedData = generator.CreateQrCode(expectedUrl, QRCodeGenerator.ECCLevel.Q);
+        var modules = expectedData.ModuleMatrix.Count;
+        Assert.Equal(new PngByteQRCode(expectedData).GetGraphic(Math.Max(10, (400 + modules - 1) / modules)), qr.Png);
         Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, qr.Png.Take(4));
         Assert.True(System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(qr.Png.AsSpan(16)) >= 300);
         Assert.True(System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(qr.Png.AsSpan(20)) >= 300);
