@@ -8,6 +8,7 @@ public partial class MainWindow : Window
 {
     public MainWindow(
         ShellViewModel shell,
+        RequestsViewModel requests,
         UsersViewModel users,
         VehiclesViewModel vehicles,
         CategoriesViewModel categories,
@@ -17,6 +18,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = shell;
+        RequestsPanel.DataContext = requests;
         UsersPanel.DataContext = users;
         VehiclesPanel.DataContext = vehicles;
         CategoriesPanel.DataContext = categories;
@@ -32,6 +34,9 @@ public partial class MainWindow : Window
 
             switch (shell.CurrentSection)
             {
+                case MenuSection.Requests:
+                    await requests.Refresh();
+                    break;
                 case MenuSection.Users:
                     await users.Refresh();
                     break;

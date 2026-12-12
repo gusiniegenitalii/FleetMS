@@ -1,0 +1,51 @@
+<UserControl x:Class="Fleet.App.Views.RequestsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:Fleet.App.Controls" xmlns:v="clr-namespace:Fleet.App.Views"
+             AutomationProperties.AutomationId="RequestsView">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+  </UserControl.Resources>
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" />
+      <ColumnDefinition Width="440" />
+    </Grid.ColumnDefinitions>
+    <DockPanel Grid.Column="0" Margin="0,0,16,0">
+      <c:PageTitle DockPanel.Dock="Top" Text="{Binding Texts[Requests_Title]}" />
+      <c:Notice DockPanel.Dock="Top" Kind="Error" Text="{Binding ErrorText}" Margin="0,0,0,8" AutomationProperties.AutomationId="RequestsError" />
+      <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+        <c:LabeledComboBox Width="170" Label="{Binding Texts[Requests_FilterStatus]}" Items="{Binding StatusOptions}" DisplayMemberPath="Title"
+                           SelectedItem="{Binding StatusFilter}" AutomationId="RequestStatusFilter" Margin="0,0,12,0" />
+        <c:LabeledComboBox Width="140" Label="{Binding Texts[Requests_FilterUrgency]}" Items="{Binding UrgencyOptions}" DisplayMemberPath="Title"
+                           SelectedItem="{Binding UrgencyFilter}" AutomationId="RequestUrgencyFilter" Margin="0,0,12,0" />
+        <c:LabeledComboBox Width="170" Label="{Binding Texts[Requests_FilterCategory]}" Items="{Binding CategoryOptions}" DisplayMemberPath="Title"
+                           SelectedItem="{Binding CategoryFilter}" AutomationId="RequestCategoryFilter" Margin="0,0,12,0" />
+        <c:LabeledTextBox Width="200" Label="{Binding Texts[Requests_Search]}" Text="{Binding Query}" AutomationId="RequestSearchField" />
+      </WrapPanel>
+      <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Height="4" Margin="0,0,0,8"
+                   Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}"
+                   AutomationProperties.Name="{Binding Texts[Status_Busy]}" AutomationProperties.AutomationId="RequestsBusy" />
+      <c:PagerBar DockPanel.Dock="Bottom" Margin="0,8,0,0" PageNumber="{Binding PageNumber}" PageCount="{Binding PageCount}"
+                  PreviousCommand="{Binding PreviousCommand}" NextCommand="{Binding NextCommand}" />
+      <TextBlock DockPanel.Dock="Bottom" Text="{Binding EmptyText}" Margin="0,8,0,0" AutomationProperties.AutomationId="RequestsEmpty" />
+      <DataGrid x:Name="Grid" ItemsSource="{Binding Items}" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+                HeadersVisibility="Column" SelectionChanged="OnSelectionChanged"
+                AutomationProperties.Name="{Binding Texts[Requests_Title]}" AutomationProperties.AutomationId="RequestsGrid">
+        <DataGrid.Columns>
+          <DataGridTextColumn x:Name="NumberColumn" Binding="{Binding Id}" Width="60" />
+          <DataGridTextColumn x:Name="VehicleColumn" Binding="{Binding VehicleText}" Width="2*" />
+          <DataGridTextColumn x:Name="CategoryColumn" Binding="{Binding CategoryName}" Width="*" />
+          <DataGridTextColumn x:Name="UrgencyColumn" Binding="{Binding UrgencyText}" Width="*" />
+          <DataGridTemplateColumn x:Name="StatusColumn" Width="*">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate>
+                <c:StatusBadge Status="{Binding Status}" />
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+          <DataGridTextColumn x:Name="DateColumn" Binding="{Binding CreatedText}" Width="*" />
+        </DataGrid.Columns>
+      </DataGrid>
+    </DockPanel>
+    <v:RequestDetailsView x:Name="DetailsPanel" Grid.Column="1" DataContext="{Binding Details}" />
+  </Grid>
+</UserControl>

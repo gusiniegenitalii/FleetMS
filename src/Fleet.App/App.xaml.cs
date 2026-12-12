@@ -72,8 +72,10 @@ public partial class App : Application
             var store = state.Store!;
             var vehicles = new VehiclesViewModel(session, store, clock, dialogs);
             var import = new ImportService(_services.GetRequiredService<ISheetSource>(), store, state, clock);
+            var details = new RequestDetailsViewModel(session, state, store, clock, _services.GetRequiredService<ILauncher>());
             var window = new MainWindow(
                 new ShellViewModel(session, navigator, audit),
+                new RequestsViewModel(session, state, store, details),
                 new UsersViewModel(session, store, clock, audit),
                 vehicles,
                 new CategoriesViewModel(session, store),

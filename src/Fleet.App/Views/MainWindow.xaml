@@ -18,6 +18,18 @@
              AutomationProperties.Name="{Binding Texts[Title_Main]}"
              AutomationProperties.AutomationId="MainMenu" />
     <Grid Margin="24">
+      <v:RequestsView x:Name="RequestsPanel">
+        <v:RequestsView.Style>
+          <Style TargetType="v:RequestsView">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding DataContext.CurrentSection, RelativeSource={RelativeSource AncestorType=Window}}" Value="Requests">
+                <Setter Property="Visibility" Value="Visible" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </v:RequestsView.Style>
+      </v:RequestsView>
       <v:UsersView x:Name="UsersPanel">
         <v:UsersView.Style>
           <Style TargetType="v:UsersView">

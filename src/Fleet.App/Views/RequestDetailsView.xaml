@@ -1,0 +1,76 @@
+<UserControl x:Class="Fleet.App.Views.RequestDetailsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:Fleet.App.Controls"
+             AutomationProperties.AutomationId="RequestDetailsView">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    <c:NonEmptyVisibilityConverter x:Key="NonEmpty" />
+    <c:InverseBooleanConverter x:Key="Not" />
+  </UserControl.Resources>
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel>
+      <TextBlock Text="{Binding Texts[RequestDetails_NoSelection]}" AutomationProperties.AutomationId="RequestNoSelection">
+        <TextBlock.Style>
+          <Style TargetType="TextBlock">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding HasDetails}" Value="False">
+                <Setter Property="Visibility" Value="Visible" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </TextBlock.Style>
+      </TextBlock>
+      <StackPanel Visibility="{Binding HasDetails, Converter={StaticResource BoolToVisibility}}">
+        <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,8" AutomationProperties.HeadingLevel="Level2"
+                   AutomationProperties.AutomationId="RequestTitle" />
+        <c:Notice Kind="Error" Text="{Binding ErrorText}" Margin="0,0,0,8" AutomationProperties.AutomationId="RequestDetailsError" />
+        <c:StatusBadge Status="{Binding Status}" HorizontalAlignment="Left" Margin="0,0,0,8" AutomationProperties.AutomationId="RequestStatusBadge" />
+        <TextBlock Text="{Binding VehicleText}" Margin="0,0,0,4" AutomationProperties.AutomationId="RequestVehicle" />
+        <TextBlock Text="{Binding CategoryText}" Margin="0,0,0,4" AutomationProperties.AutomationId="RequestCategory" />
+        <TextBlock Text="{Binding UrgencyText}" Margin="0,0,0,4" AutomationProperties.AutomationId="RequestUrgency" />
+        <TextBlock Text="{Binding CreatedText}" Margin="0,0,0,4" AutomationProperties.AutomationId="RequestCreated" />
+        <TextBlock Text="{Binding AssigneeText}" Margin="0,0,0,8" AutomationProperties.AutomationId="RequestAssignee" />
+        <TextBlock Text="{Binding Texts[RequestDetails_Description]}" FontWeight="SemiBold" />
+        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="0,0,0,8" AutomationProperties.AutomationId="RequestDescription" />
+        <StackPanel Visibility="{Binding DiagnosisShown, Converter={StaticResource NonEmpty}}">
+          <TextBlock Text="{Binding Texts[RequestDetails_Diagnosis]}" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding DiagnosisShown}" TextWrapping="Wrap" Margin="0,0,0,8" AutomationProperties.AutomationId="RequestDiagnosis" />
+        </StackPanel>
+        <StackPanel Visibility="{Binding WorkDoneShown, Converter={StaticResource NonEmpty}}">
+          <TextBlock Text="{Binding Texts[RequestDetails_WorkDone]}" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding WorkDoneShown}" TextWrapping="Wrap" Margin="0,0,0,8" AutomationProperties.AutomationId="RequestWorkDone" />
+        </StackPanel>
+        <StackPanel Visibility="{Binding PartsNoteShown, Converter={StaticResource NonEmpty}}">
+          <TextBlock Text="{Binding Texts[RequestDetails_PartsNote]}" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding PartsNoteShown}" TextWrapping="Wrap" Margin="0,0,0,8" AutomationProperties.AutomationId="RequestPartsNote" />
+        </StackPanel>
+        <StackPanel Visibility="{Binding RejectReasonShown, Converter={StaticResource NonEmpty}}">
+          <TextBlock Text="{Binding Texts[RequestDetails_RejectReason]}" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding RejectReasonShown}" TextWrapping="Wrap" Margin="0,0,0,8" AutomationProperties.AutomationId="RequestRejectReason" />
+        </StackPanel>
+        <Button Content="{Binding Texts[RequestDetails_OpenAttachment]}" HorizontalAlignment="Left" Margin="0,0,0,8" Click="OnOpenAttachment"
+                Visibility="{Binding CanOpenAttachment, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="OpenAttachmentButton" />
+        <StackPanel Visibility="{Binding AttachmentText, Converter={StaticResource NonEmpty}}">
+          <TextBlock Text="{Binding Texts[RequestDetails_Attachment]}" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding AttachmentText}" TextWrapping="Wrap" Margin="0,0,0,8" AutomationProperties.AutomationId="AttachmentText" />
+        </StackPanel>
+        <TextBlock Text="{Binding Texts[RequestDetails_History]}" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level3" />
+        <ListBox ItemsSource="{Binding History}" MaxHeight="160" Margin="0,0,0,12" AutomationProperties.Name="{Binding Texts[RequestDetails_History]}"
+                 AutomationProperties.AutomationId="RequestHistory" />
+        <StackPanel Visibility="{Binding CanChange, Converter={StaticResource BoolToVisibility}}" IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}"
+                    AutomationProperties.AutomationId="RequestForm">
+          <TextBlock Text="{Binding Texts[RequestDetails_FormTitle]}" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level3" Margin="0,0,0,4" />
+          <c:LabeledComboBox Label="{Binding Texts[RequestDetails_TargetStatus]}" Items="{Binding Targets}" DisplayMemberPath="Title"
+                             SelectedItem="{Binding SelectedTarget}" AutomationId="TargetStatusField" />
+          <c:LabeledTextBox Label="{Binding Texts[RequestDetails_Diagnosis]}" Text="{Binding DiagnosisText}" MaxLength="2000" AutomationId="DiagnosisField" />
+          <c:LabeledTextBox Label="{Binding Texts[RequestDetails_WorkDone]}" Text="{Binding WorkDoneText}" MaxLength="2000" AutomationId="WorkDoneField" />
+          <c:LabeledTextBox Label="{Binding Texts[RequestDetails_PartsNote]}" Text="{Binding PartsNote}" MaxLength="500" AutomationId="PartsNoteField" />
+          <c:LabeledTextBox Label="{Binding Texts[RequestDetails_RejectReason]}" Text="{Binding RejectReason}" MaxLength="500" AutomationId="RejectReasonField" />
+          <Button Content="{Binding Texts[RequestDetails_Apply]}" HorizontalAlignment="Left" Click="OnApply" AutomationProperties.AutomationId="ApplyStatusButton" />
+        </StackPanel>
+        <ProgressBar IsIndeterminate="True" Height="4" Margin="0,8,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}"
+                     AutomationProperties.Name="{Binding Texts[Status_Busy]}" AutomationProperties.AutomationId="RequestDetailsBusy" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
