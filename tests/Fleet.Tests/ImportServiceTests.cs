@@ -53,6 +53,9 @@ public class ImportServiceTests
             return new Rig(db, store, session);
         }
 
+        // Removes the tables so that every later store call fails the way a lost database does.
+        public Task BreakDatabase() => _db.ExecuteAsync($"DROP SCHEMA \"{_db.Schema}\" CASCADE");
+
         public async Task<Vehicle> AddCar(string number) =>
             (await Store.CreateVehicle(new VehicleInput(number, "P" + number, "Make", "Model", null, null), Start)).Value!;
 
@@ -208,6 +211,19 @@ public class ImportServiceTests
 
         Assert.Null(next!.Error);
         Assert.Equal(1, next.Imported);
+    }
+
+    [Fact]
+    public async Task S3_13_A_database_failure_in_the_middle_of_a_run_is_reported_and_does_not_throw()
+    {
+        await using var rig = await Rig.Create();
+        rig.Source.Values = Sheet(Answer("31"));
+        await rig.BreakDatabase();
+
+        var summary = await rig.Service.Run(null, rig.Clock.Now);
+
+        Assert.NotNull(summary!.Error);
+        Assert.Equal(0, summary.Imported);
     }
 
     [Fact]
