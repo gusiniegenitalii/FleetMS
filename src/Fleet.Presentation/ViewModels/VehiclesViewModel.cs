@@ -17,6 +17,7 @@ public sealed class VehiclesViewModel : ViewModelBase
     private string _emptyText = string.Empty;
     private string _errorText = string.Empty;
     private bool _isBusy;
+    private bool _reloadRequested;
 
     public VehiclesViewModel(Session session, IFleetStore store, IClock clock, IDialogs dialogs)
     {
@@ -64,11 +65,21 @@ public sealed class VehiclesViewModel : ViewModelBase
     }
 
     // Reloads the list with the current search text and the inactive flag.
-    public Task<CommandResult> Refresh() => Run(PermissionAction.ViewVehicles, async () =>
+    // A request that comes while another command runs is remembered and served when that command ends.
+    public Task<CommandResult> Refresh()
     {
-        await Load();
-        return CommandResult.Success;
-    });
+        if (_isBusy && _session.Can(PermissionAction.ViewVehicles))
+        {
+            _reloadRequested = true;
+            return Task.FromResult(CommandResult.Ignored);
+        }
+
+        return Run(PermissionAction.ViewVehicles, async () =>
+        {
+            await Load();
+            return CommandResult.Success;
+        });
+    }
 
     public Task<CommandResult> Create(string? fleetNumber, string? plate, string? make, string? model, string? mileage, string? lastServiceOn) =>
         Run(PermissionAction.ManageVehicles, async () =>
@@ -197,7 +208,14 @@ public sealed class VehiclesViewModel : ViewModelBase
         ErrorText = string.Empty;
         try
         {
-            return await action();
+            var result = await action();
+            while (_reloadRequested)
+            {
+                _reloadRequested = false;
+                await Load();
+            }
+
+            return result;
         }
         finally
         {

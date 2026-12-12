@@ -4,6 +4,8 @@
   <UserControl.Resources>
     <c:ActiveTitleConverter x:Key="ActiveTitle" />
     <c:DateTitleConverter x:Key="DateTitle" />
+    <c:InverseBooleanConverter x:Key="Not" />
+    <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
   </UserControl.Resources>
   <DockPanel>
     <c:PageTitle DockPanel.Dock="Top" Text="{Binding Texts[Vehicles_Title]}" />
@@ -14,14 +16,17 @@
       <CheckBox Content="{Binding Texts[Vehicles_ShowInactive]}" IsChecked="{Binding ShowInactive}" VerticalAlignment="Bottom"
                 Margin="0,0,16,6" AutomationProperties.AutomationId="ShowInactiveCheck" />
     </StackPanel>
-    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-      <Button Content="{Binding Texts[Vehicles_Create]}" IsEnabled="{Binding CanManage}" Click="OnCreate"
+    <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Height="4" Margin="0,0,0,8"
+                 Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}"
+                 AutomationProperties.Name="{Binding Texts[Status_Busy]}" AutomationProperties.AutomationId="VehiclesBusy" />
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8" IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}">
+      <Button Content="{Binding Texts[Vehicles_Create]}" Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}" Click="OnCreate"
               AutomationProperties.AutomationId="CreateVehicleButton" />
       <Button Content="{Binding Texts[Vehicles_Edit]}" Click="OnEdit" AutomationProperties.AutomationId="EditVehicleButton" />
       <Button Content="{Binding Texts[Vehicles_Qr]}" Click="OnQr" AutomationProperties.AutomationId="VehicleQrButton" />
-      <Button Content="{Binding Texts[Users_Activate]}" IsEnabled="{Binding CanManage}" Click="OnActivate"
+      <Button Content="{Binding Texts[Users_Activate]}" Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}" Click="OnActivate"
               AutomationProperties.AutomationId="ActivateVehicleButton" />
-      <Button Content="{Binding Texts[Users_Deactivate]}" IsEnabled="{Binding CanManage}" Click="OnDeactivate"
+      <Button Content="{Binding Texts[Users_Deactivate]}" Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}" Click="OnDeactivate"
               AutomationProperties.AutomationId="DeactivateVehicleButton" />
     </StackPanel>
     <TextBlock DockPanel.Dock="Bottom" Text="{Binding EmptyText}" Margin="0,8,0,0" AutomationProperties.AutomationId="VehiclesEmpty" />
