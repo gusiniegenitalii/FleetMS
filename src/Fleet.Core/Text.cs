@@ -26,6 +26,30 @@ public static class Text
         return builder.ToString().ToUpperInvariant().Normalize(NormalizationForm.FormC);
     }
 
+    // The text a search compares with: trimmed, cut to max code points and folded; null when nothing is left to search for.
+    public static string? PrepareQuery(string? query, int max = 100)
+    {
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            return null;
+        }
+
+        var builder = new StringBuilder();
+        var count = 0;
+        foreach (var rune in query.Trim().EnumerateRunes())
+        {
+            if (count == max)
+            {
+                break;
+            }
+
+            builder.Append(rune.ToString());
+            count++;
+        }
+
+        return Fold(builder.ToString().Trim());
+    }
+
     // Digit runs compare by value, other runs compare ordinally on folded text.
     // The final ordinal comparison of the originals keeps the order total (for example "01" and "1").
     public static int NaturalCompare(string? left, string? right)

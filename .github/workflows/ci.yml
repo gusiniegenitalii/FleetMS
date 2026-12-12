@@ -70,7 +70,7 @@ jobs:
       - name: criteria
         shell: pwsh
         run: |
-          $out = dotnet run --project scripts/Fleet.Checks -c Release --no-build -- check-criteria --through 1 2>&1 | Out-String
+          $out = dotnet run --project scripts/Fleet.Checks -c Release --no-build -- check-criteria --through 2 2>&1 | Out-String
           Write-Output $out
           if ($LASTEXITCODE -ne 0) {
             $out -split "`r?`n" | Where-Object { $_ -match '^error:' } | ForEach-Object { Write-Output "::error::$_" }

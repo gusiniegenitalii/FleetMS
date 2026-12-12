@@ -59,8 +59,20 @@ public partial class App : Application
             new FirstRunWindow { DataContext = new FirstRunViewModel(state.Store!, clock, navigator, audit) });
         navigator.Register(WindowKind.Login, () =>
             new LoginWindow { DataContext = new LoginViewModel(state.Store!, session, throttle, clock, navigator, audit) });
+        var dialogs = _services.GetRequiredService<IDialogs>();
+        var saver = _services.GetRequiredService<IFileSaver>();
         navigator.Register(WindowKind.Main, () =>
-            new MainWindow(new ShellViewModel(session, navigator, audit), new UsersViewModel(session, state.Store!, clock, audit)));
+        {
+            var store = state.Store!;
+            var vehicles = new VehiclesViewModel(session, store, clock, dialogs);
+            return new MainWindow(
+                new ShellViewModel(session, navigator, audit),
+                new UsersViewModel(session, store, clock, audit),
+                vehicles,
+                new CategoriesViewModel(session, store),
+                vehicle => new VehicleEditViewModel(vehicles, session, clock, vehicle),
+                vehicle => new VehicleQrViewModel(session, state, saver, vehicle));
+        });
 
         _startup = new StartupFlow(settings, protector, openStore, navigator, state);
         Log.Information("app.start");

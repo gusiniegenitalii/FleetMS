@@ -10,6 +10,7 @@
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Isopoh.Cryptography.Argon2" />
     <PackageReference Include="Serilog" />
+    <PackageReference Include="QRCoder" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Fleet.Core\Fleet.Core.csproj" />

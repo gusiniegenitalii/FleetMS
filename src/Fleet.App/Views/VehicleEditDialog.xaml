@@ -1,0 +1,24 @@
+<Window x:Class="Fleet.App.Views.VehicleEditDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:Fleet.App.Controls"
+        AutomationProperties.AutomationId="VehicleEditDialog"
+        Width="460" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="24">
+    <c:LabeledTextBox x:Name="NumberBox" Label="{Binding Texts[Field_FleetNumber]}" Text="{Binding FleetNumber}" Error="{Binding FleetNumberError}"
+                      IsRequired="True" IsEnabled="{Binding CanEditIdentity}" AutomationId="FleetNumberField" Margin="0,0,0,12" />
+    <c:LabeledTextBox Label="{Binding Texts[Field_Plate]}" Text="{Binding Plate}" Error="{Binding PlateError}"
+                      IsRequired="True" IsEnabled="{Binding CanEditIdentity}" AutomationId="PlateField" Margin="0,0,0,12" />
+    <c:LabeledTextBox Label="{Binding Texts[Field_Make]}" Text="{Binding Make}" Error="{Binding MakeError}"
+                      IsRequired="True" IsEnabled="{Binding CanEditIdentity}" AutomationId="MakeField" Margin="0,0,0,12" />
+    <c:LabeledTextBox Label="{Binding Texts[Field_Model]}" Text="{Binding Model}" Error="{Binding ModelError}"
+                      IsRequired="True" IsEnabled="{Binding CanEditIdentity}" AutomationId="ModelField" Margin="0,0,0,12" />
+    <c:LabeledTextBox x:Name="MileageBox" Label="{Binding Texts[Field_Mileage]}" Text="{Binding Mileage}" Error="{Binding MileageError}"
+                      AutomationId="MileageField" Margin="0,0,0,12" />
+    <c:LabeledTextBox Label="{Binding Texts[Field_LastService]}" Text="{Binding LastService}" Error="{Binding DateError}"
+                      AutomationId="LastServiceField" Margin="0,0,0,12" />
+    <StackPanel Orientation="Horizontal">
+      <Button Content="{Binding Texts[Action_Save]}" IsDefault="True" Click="OnSave" AutomationProperties.AutomationId="SaveButton" />
+      <Button Content="{Binding Texts[Dialog_Cancel]}" IsCancel="True" AutomationProperties.AutomationId="CancelButton" />
+    </StackPanel>
+  </StackPanel>
+</Window>

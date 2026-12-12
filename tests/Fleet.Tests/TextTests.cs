@@ -146,4 +146,25 @@ public class TextTests
         Assert.True(Text.NaturalCompare("a:1", "a/1") > 0);
         Assert.True(Text.NaturalCompare("a1", "a-1") != 0);
     }
+
+    [Fact]
+    public void S2_1_Fleet_numbers_sort_naturally()
+    {
+        var items = new List<string> { "31\u0410", "31", "9", "100", "10" };
+        items.Sort(Text.NaturalCompare);
+        Assert.Equal(new[] { "9", "10", "31", "31\u0410", "100" }, items);
+    }
+
+    [Fact]
+    public void S2_2_PrepareQuery_trims_folds_and_cuts_to_one_hundred_code_points()
+    {
+        Assert.Null(Text.PrepareQuery(null));
+        Assert.Null(Text.PrepareQuery("   "));
+        Assert.Equal("caf\u00E9", Text.PrepareQuery("  CAFE\u0301 "));
+        Assert.Equal(100, Text.PrepareQuery(new string('x', 10000))!.Length);
+        Assert.Equal(100, Text.PrepareQuery(string.Concat(Enumerable.Repeat("\U0001F600", 200)))!.EnumerateRunes().Count());
+        Assert.Equal("ab", Text.PrepareQuery("ab " + new string('x', 5), 3));
+        Assert.Equal("%_'", Text.PrepareQuery("%_'"));
+        Assert.Equal(Text.PrepareQuery("\u0451"), Text.PrepareQuery("\u0435\u0308"));
+    }
 }
