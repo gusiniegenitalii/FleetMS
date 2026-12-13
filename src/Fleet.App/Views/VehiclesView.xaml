@@ -22,6 +22,7 @@
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8" IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}">
       <Button Content="{Binding Texts[Vehicles_Create]}" Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}" Click="OnCreate"
               AutomationProperties.AutomationId="CreateVehicleButton" />
+      <Button Content="{Binding Texts[Vehicles_Open]}" Click="OnOpen" AutomationProperties.AutomationId="OpenVehicleButton" />
       <Button Content="{Binding Texts[Vehicles_Edit]}" Click="OnEdit" AutomationProperties.AutomationId="EditVehicleButton" />
       <Button Content="{Binding Texts[Vehicles_Qr]}" Click="OnQr" AutomationProperties.AutomationId="VehicleQrButton" />
       <Button Content="{Binding Texts[Users_Activate]}" Visibility="{Binding CanManage, Converter={StaticResource BoolToVisibility}}" Click="OnActivate"

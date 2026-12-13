@@ -38,9 +38,19 @@ public partial class VehiclesView : UserControl
 
     public Action<Vehicle>? OpenQr { get; set; }
 
+    public Action<Vehicle>? OpenDetails { get; set; }
+
     private VehiclesViewModel Model => (VehiclesViewModel)DataContext;
 
     private Vehicle? Selected => Grid.SelectedItem as Vehicle;
+
+    private void OnOpen(object sender, RoutedEventArgs e)
+    {
+        if (Selected is { } vehicle)
+        {
+            OpenDetails?.Invoke(vehicle);
+        }
+    }
 
     private void OnCreate(object sender, RoutedEventArgs e) => OpenEdit?.Invoke(null);
 

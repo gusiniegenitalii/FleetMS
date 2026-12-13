@@ -18,6 +18,18 @@
              AutomationProperties.Name="{Binding Texts[Title_Main]}"
              AutomationProperties.AutomationId="MainMenu" />
     <Grid Margin="24">
+      <v:HistoryView x:Name="HistoryPanel">
+        <v:HistoryView.Style>
+          <Style TargetType="v:HistoryView">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding DataContext.CurrentSection, RelativeSource={RelativeSource AncestorType=Window}}" Value="History">
+                <Setter Property="Visibility" Value="Visible" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </v:HistoryView.Style>
+      </v:HistoryView>
       <v:RequestsView x:Name="RequestsPanel">
         <v:RequestsView.Style>
           <Style TargetType="v:RequestsView">

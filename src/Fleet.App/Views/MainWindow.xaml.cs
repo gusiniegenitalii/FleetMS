@@ -13,8 +13,10 @@ public partial class MainWindow : Window
         VehiclesViewModel vehicles,
         CategoriesViewModel categories,
         ImportViewModel import,
+        HistoryViewModel history,
         Func<Vehicle?, VehicleEditViewModel> editFactory,
-        Func<Vehicle, VehicleQrViewModel> qrFactory)
+        Func<Vehicle, VehicleQrViewModel> qrFactory,
+        Func<Vehicle, VehicleDetailsViewModel> detailsFactory)
     {
         InitializeComponent();
         DataContext = shell;
@@ -23,8 +25,16 @@ public partial class MainWindow : Window
         VehiclesPanel.DataContext = vehicles;
         CategoriesPanel.DataContext = categories;
         ImportPanel.DataContext = import;
+        HistoryPanel.DataContext = history;
         VehiclesPanel.OpenEdit = vehicle => new VehicleEditDialog(editFactory(vehicle)) { Owner = this }.ShowDialog();
         VehiclesPanel.OpenQr = vehicle => new VehicleQrDialog(qrFactory(vehicle)) { Owner = this }.ShowDialog();
+        VehiclesPanel.OpenDetails = vehicle =>
+        {
+            var card = new VehicleDetailsView(detailsFactory(vehicle)) { Owner = this };
+            card.OpenEdit = edited => new VehicleEditDialog(editFactory(edited)) { Owner = card }.ShowDialog();
+            card.OpenQr = coded => new VehicleQrDialog(qrFactory(coded)) { Owner = card }.ShowDialog();
+            card.ShowDialog();
+        };
         shell.PropertyChanged += async (_, e) =>
         {
             if (e.PropertyName != nameof(ShellViewModel.CurrentSection))
@@ -48,6 +58,9 @@ public partial class MainWindow : Window
                     break;
                 case MenuSection.Import:
                     await import.Refresh();
+                    break;
+                case MenuSection.History:
+                    await history.Refresh();
                     break;
             }
         };
