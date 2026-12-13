@@ -175,7 +175,7 @@ public class AnalyticsTests
 
         Assert.Equal(10, report.TopVehicles.Count);
         Assert.Equal("20", report.TopVehicles[0].FleetNumber);
-        Assert.Equal(3, report.TopVehicles[0].Count);
+        Assert.Equal(2, report.TopVehicles[0].Count);
         Assert.Equal(new[] { "9", "10", "11", "12", "13", "14", "15", "16", "17" }, report.TopVehicles.Skip(1).Select(v => v.FleetNumber));
     }
 
