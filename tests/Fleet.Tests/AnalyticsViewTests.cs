@@ -207,7 +207,7 @@ public class AnalyticsViewTests
         await rig.Analytics.Refresh();
 
         Assert.NotEqual(inNovokuznetsk, rig.Analytics.PeriodText);
-        Assert.Equal(Format.FormatNumber(1234), "1234");
+        Assert.Equal("1234", Format.FormatNumber(1234));
     }
 
     [Fact]
