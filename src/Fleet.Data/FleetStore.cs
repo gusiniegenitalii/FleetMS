@@ -535,22 +535,33 @@ public sealed class FleetStore : IFleetStore
                 requests = requests.Where(r => r.CategoryId == categoryId);
             }
 
-            var items = await Joined(c, requests).ToListAsync();
             var text = Text.PrepareQuery(filter.Query, MaxQueryLength);
-            if (text is not null)
+            var closedView = statuses is { Count: > 0 } && statuses.All(s => !StatusRules.IsOpen(s));
+            if (text is null)
             {
-                var plate = Text.NormalizePlate(text);
-                items = items.Where(r =>
-                    Text.Fold(r.FleetNumber).Contains(text, StringComparison.Ordinal)
-                    || Text.Fold(r.PlateNumber).Contains(text, StringComparison.Ordinal)
-                    || (plate.Length > 0 && Text.NormalizePlate(r.PlateNumber).Contains(plate, StringComparison.Ordinal))
-                    || Text.Fold(r.Make).Contains(text, StringComparison.Ordinal)
-                    || Text.Fold(r.Model).Contains(text, StringComparison.Ordinal)
-                    || Text.Fold(r.CategoryName).Contains(text, StringComparison.Ordinal)
-                    || Text.Fold(r.Description).Contains(text, StringComparison.Ordinal)).ToList();
+                // No text to compare: the database counts, orders and cuts the page, so only one page is read.
+                var joined = Joined(c, requests);
+                var total = await joined.CountAsync();
+                var pageCount = Math.Max(1, (total + PageSize - 1) / PageSize);
+                var number = Math.Clamp(filter.PageNumber, 1, pageCount);
+                var sorted = closedView
+                    ? joined.OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
+                    : joined.OrderBy(r => r.Urgency == "high" ? 0 : r.Urgency == "medium" ? 1 : 2).ThenBy(r => r.CreatedAt).ThenBy(r => r.Id);
+                var rows = await sorted.Skip((number - 1) * PageSize).Take(PageSize).ToListAsync();
+                return new Page<RequestRow>(rows.Select(ToRequestRow).ToList(), number, pageCount, total);
             }
 
-            var closedView = statuses is { Count: > 0 } && statuses.All(s => !StatusRules.IsOpen(s));
+            // A text search folds case and Unicode forms, which the database cannot do, so the candidates are read and compared here.
+            var plate = Text.NormalizePlate(text);
+            var items = (await Joined(c, requests).ToListAsync()).Where(r =>
+                Text.Fold(r.FleetNumber).Contains(text, StringComparison.Ordinal)
+                || Text.Fold(r.PlateNumber).Contains(text, StringComparison.Ordinal)
+                || (plate.Length > 0 && Text.NormalizePlate(r.PlateNumber).Contains(plate, StringComparison.Ordinal))
+                || Text.Fold(r.Make).Contains(text, StringComparison.Ordinal)
+                || Text.Fold(r.Model).Contains(text, StringComparison.Ordinal)
+                || Text.Fold(r.CategoryName).Contains(text, StringComparison.Ordinal)
+                || Text.Fold(r.Description).Contains(text, StringComparison.Ordinal)).ToList();
+
             IEnumerable<ListItem> ordered = closedView
                 ? items.OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
                 : items.OrderBy(r => UrgencyRank(r.Urgency)).ThenBy(r => r.CreatedAt).ThenBy(r => r.Id);
