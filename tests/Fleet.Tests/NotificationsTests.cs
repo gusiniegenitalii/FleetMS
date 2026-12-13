@@ -192,11 +192,10 @@ public class NotificationsTests
     public async Task S6_5_The_user_sees_only_their_own_notifications_newest_first()
     {
         await using var rig = await Rig.Create();
-        var car = await Seeder.Car(rig.Store);
         var category = await Seeder.Cat(rig.Store);
-        var first = await Seeder.Add(rig.Store, car, category, T0);
-        var second = await Seeder.Add(rig.Store, car, category, T0.AddHours(2));
-        var third = await Seeder.Add(rig.Store, car, category, T0.AddHours(1));
+        var first = await Seeder.Add(rig.Store, await Seeder.Car(rig.Store, "1"), category, T0);
+        var second = await Seeder.Add(rig.Store, await Seeder.Car(rig.Store, "2"), category, T0.AddHours(2));
+        var third = await Seeder.Add(rig.Store, await Seeder.Car(rig.Store, "3"), category, T0.AddHours(1));
         var (session, state, shell, clock) = Context(rig, rig.MechA, Role.Mechanic);
         var model = new NotificationsViewModel(session, state, rig.Store, clock, shell);
 
@@ -217,11 +216,15 @@ public class NotificationsTests
         Assert.Empty(empty.Items);
         Assert.Equal(T(MessageKey.Notifications_Empty), empty.EmptyText);
 
-        var car = await Seeder.Car(rig.Store);
         var category = await Seeder.Cat(rig.Store);
-        await rig.Store.InsertImported(
-            Enumerable.Range(0, 45).Select(i => new ImportedRequest("k" + i, 2 + i, car.Id, category.Id, "row" + i, Urgency.Medium, null, T0.AddMinutes(i))).ToList(),
-            T0);
+        var rows = new List<ImportedRequest>();
+        for (var i = 0; i < 45; i++)
+        {
+            var car = await Seeder.Car(rig.Store, "v" + i);
+            rows.Add(new ImportedRequest("k" + i, 2 + i, car.Id, category.Id, "row" + i, Urgency.Medium, null, T0.AddMinutes(i)));
+        }
+
+        await rig.Store.InsertImported(rows, T0);
         var (session, _, mechShell, _) = Context(rig, rig.MechA, Role.Mechanic);
         var model = new NotificationsViewModel(session, state, rig.Store, clock, mechShell);
 
