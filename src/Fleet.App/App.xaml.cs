@@ -73,20 +73,35 @@ public partial class App : Application
             var vehicles = new VehiclesViewModel(session, store, clock, dialogs);
             var import = new ImportService(_services.GetRequiredService<ISheetSource>(), store, state, clock);
             var details = new RequestDetailsViewModel(session, state, store, clock, _services.GetRequiredService<ILauncher>());
+            var shell = new ShellViewModel(session, navigator, audit);
             var window = new MainWindow(
-                new ShellViewModel(session, navigator, audit),
+                shell,
                 new RequestsViewModel(session, state, store, details),
                 new UsersViewModel(session, store, clock, audit),
                 vehicles,
                 new CategoriesViewModel(session, store),
                 new ImportViewModel(session, state, store, clock, import),
                 new HistoryViewModel(session, store, clock),
+                new NotificationsViewModel(session, state, store, clock, shell),
                 vehicle => new VehicleEditViewModel(vehicles, session, clock, vehicle),
                 vehicle => new VehicleQrViewModel(session, state, saver, vehicle),
                 vehicle => new VehicleDetailsViewModel(session, state, store, clock, vehicle));
             var job = new ImportJob(import, state, session, clock, TimeProvider.System);
-            window.Loaded += (_, _) => job.Start();
-            window.Closed += (_, _) => job.Dispose();
+            var stale = new StaleJob(store, state, clock, TimeProvider.System);
+            var poller = new NotificationPoller(store, session, shell, TimeProvider.System);
+            window.Loaded += async (_, _) =>
+            {
+                job.Start();
+                stale.Start();
+                poller.Start();
+                await poller.Tick();
+            };
+            window.Closed += (_, _) =>
+            {
+                job.Dispose();
+                stale.Dispose();
+                poller.Dispose();
+            };
             return window;
         });
 

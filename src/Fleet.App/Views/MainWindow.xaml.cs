@@ -14,6 +14,7 @@ public partial class MainWindow : Window
         CategoriesViewModel categories,
         ImportViewModel import,
         HistoryViewModel history,
+        NotificationsViewModel notifications,
         Func<Vehicle?, VehicleEditViewModel> editFactory,
         Func<Vehicle, VehicleQrViewModel> qrFactory,
         Func<Vehicle, VehicleDetailsViewModel> detailsFactory)
@@ -26,6 +27,13 @@ public partial class MainWindow : Window
         CategoriesPanel.DataContext = categories;
         ImportPanel.DataContext = import;
         HistoryPanel.DataContext = history;
+        NotificationsPanel.DataContext = notifications;
+        NotificationsPanel.OpenRequest = async id =>
+        {
+            shell.Navigate(MenuSection.Requests);
+            await requests.Refresh();
+            await requests.Details.Load(id);
+        };
         VehiclesPanel.OpenEdit = vehicle => new VehicleEditDialog(editFactory(vehicle)) { Owner = this }.ShowDialog();
         VehiclesPanel.OpenQr = vehicle => new VehicleQrDialog(qrFactory(vehicle)) { Owner = this }.ShowDialog();
         VehiclesPanel.OpenDetails = vehicle =>
@@ -61,6 +69,9 @@ public partial class MainWindow : Window
                     break;
                 case MenuSection.History:
                     await history.Refresh();
+                    break;
+                case MenuSection.Notifications:
+                    await notifications.Refresh();
                     break;
             }
         };
