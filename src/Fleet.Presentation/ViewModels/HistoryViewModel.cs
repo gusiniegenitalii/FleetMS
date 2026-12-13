@@ -21,9 +21,17 @@ public sealed class HistoryViewModel : ViewModelBase
     private const int PreviewLength = 80;
     private const int RepeatRowLimit = 5000;
 
+    // The most rows one CSV file may hold.
+    public const int DefaultExportRowLimit = 50_000;
+
     private readonly Session _session;
+    private readonly AppState _state;
     private readonly IFleetStore _store;
     private readonly IClock _clock;
+    private readonly IFileSaver _saver;
+    private readonly int _exportRowLimit;
+    private string _errorText = string.Empty;
+    private string _statusText = string.Empty;
     private VehicleOption _vehicle;
     private CategoryOption _category;
     private PeriodOption _period;
@@ -35,11 +43,14 @@ public sealed class HistoryViewModel : ViewModelBase
     private bool _isBusy;
     private bool _reloadRequested;
 
-    public HistoryViewModel(Session session, IFleetStore store, IClock clock)
+    public HistoryViewModel(Session session, AppState state, IFleetStore store, IClock clock, IFileSaver saver, int exportRowLimit = DefaultExportRowLimit)
     {
         _session = session;
+        _state = state;
         _store = store;
         _clock = clock;
+        _saver = saver;
+        _exportRowLimit = exportRowLimit;
         PeriodOptions = new[]
         {
             new PeriodOption(Text(MessageKey.History_Period30), 30),
@@ -164,6 +175,19 @@ public sealed class HistoryViewModel : ViewModelBase
         private set => SetProperty(ref _repeatsEmptyText, value);
     }
 
+    public string ErrorText
+    {
+        get => _errorText;
+        private set => SetProperty(ref _errorText, value);
+    }
+
+    // What happened to the last export, in words.
+    public string StatusText
+    {
+        get => _statusText;
+        private set => SetProperty(ref _statusText, value);
+    }
+
     public bool IsBusy
     {
         get => _isBusy;
@@ -210,7 +234,57 @@ public sealed class HistoryViewModel : ViewModelBase
         return CommandResult.Success;
     });
 
+    // Saves the rows of the chosen filter, in the order of the table, as a CSV file. More rows than the limit
+    // give export_too_large and no file; leaving the save dialog writes nothing.
+    public Task<CommandResult> ExportCsv() => Run(async () =>
+    {
+        var filter = new HistoryFilter(VehicleFilter.Id, CategoryFilter.Id, PeriodFilter.Days, ScopeFilter.FinishedOnly, 1);
+        var rows = await _store.ExportHistory(filter, _clock.Now, _exportRowLimit + 1);
+        if (rows.Count > _exportRowLimit)
+        {
+            ErrorText = Message(ErrorCode.ExportTooLarge);
+            return CommandResult.Failed(ErrorCode.ExportTooLarge);
+        }
+
+        var result = await _saver.Save("history.csv", "CSV|*.csv", CsvWriter.Write(CsvRows(rows)));
+        switch (result)
+        {
+            case FileSaveResult.Saved:
+                StatusText = Text(MessageKey.Export_Saved);
+                return CommandResult.Success;
+            case FileSaveResult.Failed:
+                ErrorText = Text(MessageKey.Export_SaveFailed);
+                return CommandResult.Ignored;
+            default:
+                return CommandResult.Ignored;
+        }
+    });
+
     private static string Text(MessageKey key) => Translator.T(Locale.Ru, key);
+
+    private IEnumerable<IReadOnlyList<string?>> CsvRows(IReadOnlyList<HistoryRow> rows)
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(_state.Settings!.DisplayTimeZone);
+        yield return new[]
+        {
+            Text(MessageKey.Field_FleetNumber), Text(MessageKey.Field_Plate), Text(MessageKey.Requests_FilterCategory), Text(MessageKey.History_ColumnDescription),
+            Text(MessageKey.Requests_FilterStatus), Text(MessageKey.RequestDetails_Created), Text(MessageKey.Export_ColumnClosed), Text(MessageKey.History_ColumnDuration),
+        };
+        foreach (var row in rows)
+        {
+            yield return new[]
+            {
+                row.FleetNumber,
+                row.PlateNumber,
+                row.CategoryName,
+                row.Description,
+                Text(Enum.Parse<MessageKey>("Status_" + row.Status)),
+                Format.FormatInstant(row.CreatedAt, zone),
+                row.ClosedAt is { } closed ? Format.FormatInstant(closed, zone) : string.Empty,
+                Duration(row),
+            };
+        }
+    }
 
     private void NotifyPager()
     {
@@ -330,6 +404,8 @@ public sealed class HistoryViewModel : ViewModelBase
         }
 
         IsBusy = true;
+        ErrorText = string.Empty;
+        StatusText = string.Empty;
         try
         {
             var result = await action();
