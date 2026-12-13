@@ -21,9 +21,25 @@ public static class Seeder
     public static async Task<long> Add(FleetStore store, Vehicle car, Category category, Instant createdAt, string? description = null, Urgency urgency = Urgency.Medium)
     {
         var text = description ?? "seed" + Interlocked.Increment(ref _counter).ToString("D6", CultureInfo.InvariantCulture);
+        var before = await AllIds(store);
         await store.InsertImported(new[] { new ImportedRequest(Guid.NewGuid().ToString("N"), 2, car.Id, category.Id, text, urgency, null, createdAt) }, createdAt);
-        var page = await store.ListRequests(new RequestFilter(null, false, null, null, text, 1));
-        return page.Items.Single(r => r.Id > 0).Id;
+        return (await AllIds(store)).Except(before).Single();
+    }
+
+    private static async Task<HashSet<long>> AllIds(FleetStore store)
+    {
+        var ids = new HashSet<long>();
+        var number = 1;
+        int pages;
+        do
+        {
+            var page = await store.ListRequests(new RequestFilter(null, false, null, null, null, number));
+            ids.UnionWith(page.Items.Select(r => r.Id));
+            pages = page.PageCount;
+            number++;
+        }
+        while (number <= pages);
+        return ids;
     }
 
     // Moves a request along the statuses, every step at the given time.
