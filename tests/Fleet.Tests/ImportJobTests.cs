@@ -30,6 +30,8 @@ public class ImportJobTests
             Job = new ImportJob(service, state, new Session(), clock, Time);
         }
 
+        public StoreFixture Db => _db;
+
         public FleetStore Store { get; }
 
         public FakeSheetSource Source { get; }
@@ -168,5 +170,21 @@ public class ImportJobTests
         Assert.Equal(0, shell.UnreadCount);
         poller.Dispose();
         Assert.True(time.Disposed);
+    }
+
+    [Fact]
+    public async Task S6_9_A_database_failure_does_not_break_a_tick_of_either_job()
+    {
+        await using var rig = await Rig.Create(5);
+        var session = new Session();
+        session.SignIn(new Fleet.Core.User(1, "mech", "Mech", Fleet.Core.Role.Mechanic, true, Start));
+        var shell = new Fleet.Presentation.ViewModels.ShellViewModel(session, new FakeNavigator(), new FakeAudit());
+        var state = new AppState { Settings = Builders.ValidSettings(), Store = rig.Store };
+        await rig.Db.ExecuteAsync($"DROP TABLE \"{rig.Db.Schema}\".notifications");
+
+        await new NotificationPoller(rig.Store, session, shell, new ManualTimeProvider()).Tick();
+        await new StaleJob(rig.Store, state, new FakeClock(Start), new ManualTimeProvider()).Tick();
+
+        Assert.Equal(0, shell.UnreadCount);
     }
 }

@@ -32,7 +32,18 @@ public sealed class StaleJob : IDisposable
     }
 
     // One tick of the timer. The store makes each notification once, so a tick that overlaps another adds nothing.
-    public Task Tick() => _store.ScanStale(_clock.Now, _state.Settings!.StaleHours);
+    // A database failure is skipped; the next tick scans again.
+    public async Task Tick()
+    {
+        try
+        {
+            await _store.ScanStale(_clock.Now, _state.Settings!.StaleHours);
+        }
+        catch (Exception e) when (ImportService.IsStoreFailure(e))
+        {
+            // Nothing was written; the next tick tries again.
+        }
+    }
 
     public void Dispose()
     {

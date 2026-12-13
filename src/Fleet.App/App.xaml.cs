@@ -89,12 +89,12 @@ public partial class App : Application
             var job = new ImportJob(import, state, session, clock, TimeProvider.System);
             var stale = new StaleJob(store, state, clock, TimeProvider.System);
             var poller = new NotificationPoller(store, session, shell, TimeProvider.System);
-            window.Loaded += async (_, _) =>
+            window.Loaded += (_, _) =>
             {
                 job.Start();
                 stale.Start();
                 poller.Start();
-                await poller.Tick();
+                _ = poller.Tick();
             };
             window.Closed += (_, _) =>
             {

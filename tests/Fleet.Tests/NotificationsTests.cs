@@ -232,6 +232,10 @@ public class NotificationsTests
         Assert.Equal(20, model.Items.Count);
         Assert.Equal((1, 3), (model.PageNumber, model.PageCount));
         Assert.False(model.PreviousCommand.CanExecute(null));
+        await model.NextCommand.ExecuteAsync(null);
+        Assert.Equal(2, model.PageNumber);
+        await model.PreviousCommand.ExecuteAsync(null);
+        Assert.Equal(1, model.PageNumber);
         Assert.True((await model.NextPage()).Ok);
         Assert.True((await model.NextPage()).Ok);
         Assert.Equal(5, model.Items.Count);

@@ -32,11 +32,21 @@ public sealed class NotificationPoller : IDisposable
         _timer = _time.CreateTimer(_ => _ = Tick(), null, Interval, Interval);
     }
 
+    // A database failure leaves the number as it was; the next tick asks again.
     public async Task Tick()
     {
-        if (_session.User is { } user)
+        if (_session.User is not { } user)
+        {
+            return;
+        }
+
+        try
         {
             _shell.SetUnreadCount(await _store.CountUnread(user.Id));
+        }
+        catch (Exception e) when (ImportService.IsStoreFailure(e))
+        {
+            // Nothing to show; the menu keeps the last number.
         }
     }
 

@@ -345,5 +345,9 @@ public class StoreTests
 
         var page = await store.ListRequests(new RequestFilter(null, false, null, null, null, 1));
         Assert.Equal(0, page.Total);
+        await using var reader = new Npgsql.NpgsqlConnection(db.ConnectionString);
+        await reader.OpenAsync();
+        await using var count = new Npgsql.NpgsqlCommand("SELECT count(*) FROM status_changes", reader);
+        Assert.Equal(0L, (long)(await count.ExecuteScalarAsync())!);
     }
 }
