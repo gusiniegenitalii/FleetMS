@@ -748,4 +748,31 @@ public class RequestsTests
         Assert.Equal(T(MessageKey.Error_TransitionNotAllowed), rig.Details.TargetError);
         Assert.Equal(string.Empty, rig.Details.WorkDoneError);
     }
+
+    [Fact]
+    public async Task S4_2_The_database_page_and_the_text_search_page_give_the_same_order()
+    {
+        await using var rig = await Rig.Create();
+        var car = await rig.Car();
+        var category = await rig.Cat();
+        var urgencies = new[] { Urgency.Low, Urgency.High, Urgency.Medium };
+        var rows = Enumerable.Range(0, 45)
+            .Select(i => new ImportedRequest("key" + i, 2 + i, car.Id, category.Id, "row" + i, urgencies[i % 3], null, Start.AddMinutes(i % 7)))
+            .ToList();
+        await rig.Store.InsertImported(rows, Start);
+
+        for (var page = 1; page <= 3; page++)
+        {
+            var filter = new RequestFilter(null, true, null, null, null, page);
+            var byDatabase = await rig.Store.ListRequests(filter);
+            var byText = await rig.Store.ListRequests(filter with { Query = "row" });
+
+            Assert.Equal(byDatabase.Items.Select(r => r.Id), byText.Items.Select(r => r.Id));
+            Assert.Equal((byDatabase.PageNumber, byDatabase.PageCount, byDatabase.Total), (byText.PageNumber, byText.PageCount, byText.Total));
+        }
+
+        var beyond = await rig.Store.ListRequests(new RequestFilter(null, true, null, null, null, 99));
+        Assert.Equal(3, beyond.PageNumber);
+        Assert.Equal(5, beyond.Items.Count);
+    }
 }
