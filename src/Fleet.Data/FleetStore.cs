@@ -657,8 +657,13 @@ public sealed class FleetStore : IFleetStore
         ArgumentNullException.ThrowIfNull(filter);
         return Read(async c =>
         {
-            var items = await HistoryQuery(c, filter, now).ToListAsync();
-            return PageOf(items.Select(ToHistoryRow).ToList(), filter.PageNumber);
+            // The database counts and cuts the page: the history only grows, so reading all of it for one page would not scale.
+            var query = HistoryQuery(c, filter, now);
+            var total = await query.CountAsync();
+            var pageCount = Math.Max(1, (total + PageSize - 1) / PageSize);
+            var number = Math.Clamp(filter.PageNumber, 1, pageCount);
+            var rows = await query.Skip((number - 1) * PageSize).Take(PageSize).ToListAsync();
+            return new Page<HistoryRow>(rows.Select(ToHistoryRow).ToList(), number, pageCount, total);
         });
     }
 

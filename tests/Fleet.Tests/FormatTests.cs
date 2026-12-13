@@ -31,4 +31,22 @@ public class FormatTests
     [InlineData(3300, "2 d 7 h")]
     public void S0A_11_FormatDuration_gives_whole_days_and_hours(int minutes, string expected) =>
         Assert.Equal(expected, Format.FormatDuration(TimeSpan.FromMinutes(minutes), "d", "h"));
+
+    [Theory]
+    [InlineData(23 * 60 + 59, "23 h")]
+    [InlineData(47 * 60 + 59, "1 d 23 h")]
+    [InlineData(48 * 60, "2 d")]
+    [InlineData(10 * 24 * 60 + 61, "10 d 1 h")]
+    public void S5_7_FormatDuration_rounds_down_at_the_edges_of_hours_and_days(int minutes, string expected) =>
+        Assert.Equal(expected, Format.FormatDuration(TimeSpan.FromMinutes(minutes), "d", "h"));
+
+    [Fact]
+    public void S5_7_FormatDuration_gives_the_same_answer_for_a_span_across_the_summer_time_change()
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
+        var start = new DateTimeOffset(2026, 3, 28, 12, 0, 0, TimeSpan.FromHours(1));
+        var end = TimeZoneInfo.ConvertTime(start.AddHours(24), zone);
+
+        Assert.Equal("1 d", Format.FormatDuration(end - start, "d", "h"));
+    }
 }

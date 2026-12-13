@@ -1,0 +1,47 @@
+<UserControl x:Class="Fleet.App.Views.HistoryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:Fleet.App.Controls"
+             AutomationProperties.AutomationId="HistoryView">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    <c:NonEmptyVisibilityConverter x:Key="NonEmpty" />
+  </UserControl.Resources>
+  <DockPanel>
+    <c:PageTitle DockPanel.Dock="Top" Text="{Binding Texts[History_Title]}" />
+    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+      <c:LabeledComboBox Width="200" Label="{Binding Texts[History_FilterVehicle]}" Items="{Binding VehicleOptions}" DisplayMemberPath="Title"
+                         SelectedItem="{Binding VehicleFilter}" AutomationId="HistoryVehicleFilter" Margin="0,0,12,0" />
+      <c:LabeledComboBox Width="170" Label="{Binding Texts[Requests_FilterCategory]}" Items="{Binding CategoryOptions}" DisplayMemberPath="Title"
+                         SelectedItem="{Binding CategoryFilter}" AutomationId="HistoryCategoryFilter" Margin="0,0,12,0" />
+      <c:LabeledComboBox Width="150" Label="{Binding Texts[History_FilterPeriod]}" Items="{Binding PeriodOptions}" DisplayMemberPath="Title"
+                         SelectedItem="{Binding PeriodFilter}" AutomationId="HistoryPeriodFilter" Margin="0,0,12,0" />
+      <c:LabeledComboBox Width="150" Label="{Binding Texts[History_FilterScope]}" Items="{Binding ScopeOptions}" DisplayMemberPath="Title"
+                         SelectedItem="{Binding ScopeFilter}" AutomationId="HistoryScopeFilter" />
+    </WrapPanel>
+    <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Height="4" Margin="0,0,0,8"
+                 Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}"
+                 AutomationProperties.Name="{Binding Texts[Status_Busy]}" AutomationProperties.AutomationId="HistoryBusy" />
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+      <c:PagerBar PageNumber="{Binding PageNumber}" PageCount="{Binding PageCount}" PreviousCommand="{Binding PreviousCommand}" NextCommand="{Binding NextCommand}" />
+      <TextBlock Text="{Binding Texts[History_RepeatsTitle]}" FontWeight="SemiBold" Margin="0,12,0,4" AutomationProperties.HeadingLevel="Level2" />
+      <TextBlock Text="{Binding RepeatsEmptyText}" Visibility="{Binding RepeatsEmptyText, Converter={StaticResource NonEmpty}}" AutomationProperties.AutomationId="HistoryNoRepeats" />
+      <ListBox ItemsSource="{Binding Repeats}" MaxHeight="120" AutomationProperties.Name="{Binding Texts[History_RepeatsTitle]}" AutomationProperties.AutomationId="HistoryRepeats" />
+    </StackPanel>
+    <TextBlock DockPanel.Dock="Bottom" Text="{Binding EmptyText}" Margin="0,8,0,0" AutomationProperties.AutomationId="HistoryEmpty" />
+    <DataGrid ItemsSource="{Binding Items}" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column"
+              AutomationProperties.Name="{Binding Texts[History_Title]}" AutomationProperties.AutomationId="HistoryGrid">
+      <DataGrid.Columns>
+        <DataGridTextColumn x:Name="VehicleColumn" Binding="{Binding VehicleText}" Width="*" />
+        <DataGridTextColumn x:Name="CategoryColumn" Binding="{Binding CategoryName}" Width="*" />
+        <DataGridTextColumn x:Name="DescriptionColumn" Binding="{Binding Preview}" Width="2*" />
+        <DataGridTextColumn x:Name="DurationColumn" Binding="{Binding DurationText}" Width="*" />
+        <DataGridTemplateColumn x:Name="StatusColumn" Width="*">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate>
+              <c:StatusBadge Status="{Binding Status}" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
+      </DataGrid.Columns>
+    </DataGrid>
+  </DockPanel>
+</UserControl>
