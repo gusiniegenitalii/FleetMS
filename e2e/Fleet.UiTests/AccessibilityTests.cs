@@ -197,4 +197,39 @@ public class AccessibilityTests
             AssertControls(main, "TargetStatusField", "DiagnosisField", "WorkDoneField", "PartsNoteField", "RejectReasonField", "ApplyStatusButton");
         }
     }
+
+    [Fact]
+    public async Task S5_10_The_vehicle_card_and_the_history_name_their_controls_and_show_the_state_in_words()
+    {
+        using var db = TestDatabase.Create();
+        await using (var store = await FleetStore.Open(db.ConnectionString()))
+        {
+            await store.CreateUser(new Fleet.Core.NewUser("user5", "User", Fleet.Core.Role.Mechanic), Passwords.Hash(Password), DateTimeOffset.UtcNow);
+            var car = (await store.CreateVehicle(new Fleet.Core.VehicleInput("T-17", "A412BK142", "Kamaz", "5320", 1200, null), DateTimeOffset.UtcNow)).Value!;
+            var category = (await store.CreateCategory("Brakes")).Value!;
+            await store.InsertImported(new[] { new Fleet.Core.ImportedRequest("a11y-5", 2, car.Id, category.Id, "Noise", Fleet.Core.Urgency.High, null, DateTimeOffset.UtcNow.AddDays(-1)) }, DateTimeOffset.UtcNow);
+        }
+
+        using var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), TestDatabase.Password));
+        var login = host.WaitWindow("LoginWindow");
+        Ui.Type(login, "LoginField", "user5");
+        Ui.Type(login, "PasswordField", Password);
+        Ui.Click(login, "SignInButton");
+        var main = host.WaitWindow("MainWindow");
+
+        Ui.Find(main, "MainMenu").FindFirstDescendant(cf => cf.ByName(Translator.T(Locale.Ru, MessageKey.Menu_History)))!.Click();
+        Assert.True(Ui.WaitFor(() => Ui.Find(main, "HistoryGrid").IsOffscreen == false));
+        AssertControls(main, "HistoryVehicleFilter", "HistoryCategoryFilter", "HistoryPeriodFilter", "HistoryScopeFilter", "HistoryGrid", "HistoryRepeats");
+
+        Ui.Find(main, "MainMenu").FindFirstDescendant(cf => cf.ByName(Translator.T(Locale.Ru, MessageKey.Menu_Vehicles)))!.Click();
+        Assert.True(Ui.WaitFor(() => Ui.Find(main, "VehiclesGrid").FindFirstDescendant(cf => cf.ByControlType(FlaUI.Core.Definitions.ControlType.DataItem)) is not null));
+        Ui.Find(main, "VehiclesGrid").FindFirstDescendant(cf => cf.ByControlType(FlaUI.Core.Definitions.ControlType.DataItem))!.Patterns.SelectionItem.Pattern.Select();
+        Ui.Click(main, "OpenVehicleButton");
+
+        var card = host.WaitWindow("VehicleDetailsView");
+        Assert.True(Ui.WaitFor(() => !string.IsNullOrEmpty(Ui.Find(card, "CardState").Name)));
+        AssertControls(card, "CardInfo", "CardState", "CardFaults", "CardFinished", "CardRepeats", "CardEditButton", "CardQrButton");
+        Assert.Contains(Translator.T(Locale.Ru, MessageKey.State_Attention), Ui.Find(card, "CardState").Name, StringComparison.Ordinal);
+        Ui.Click(card, "CardCloseButton");
+    }
 }
