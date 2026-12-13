@@ -329,4 +329,21 @@ public class StoreTests
         Assert.Contains(after.Request.AssignedUserId, new long?[] { firstUser, secondUser });
         Assert.All(results, r => Assert.Equal(after.Request.AssignedUserId, r.Value!.Request.AssignedUserId));
     }
+
+    [Fact]
+    public async Task S6_4_A_failure_while_writing_the_notification_rolls_back_the_request_and_its_status_row()
+    {
+        await using var db = await StoreFixture.Create();
+        await using var store = await db.OpenStore();
+        await store.CreateUser(new NewUser("mech", "Mech", Role.Mechanic), "hash", Now);
+        var car = (await store.CreateVehicle(Vehicle("1", "P1"), Now)).Value!;
+        var category = (await store.CreateCategory("Brakes")).Value!;
+        await db.ExecuteAsync($"DROP TABLE \"{db.Schema}\".notifications");
+
+        await Assert.ThrowsAnyAsync<Exception>(() =>
+            store.InsertImported(new[] { new ImportedRequest("k", 2, car.Id, category.Id, "text", Urgency.High, null, Now) }, Now));
+
+        var page = await store.ListRequests(new RequestFilter(null, false, null, null, null, 1));
+        Assert.Equal(0, page.Total);
+    }
 }
