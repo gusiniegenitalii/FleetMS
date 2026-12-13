@@ -22,7 +22,9 @@ public class HistoryTests
             Store = store;
             Session = session;
             UserId = userId;
-            History = new HistoryViewModel(session, store, new FakeClock(Now));
+            State = new AppState { Settings = Builders.ValidSettings(), Store = store };
+            Saver = new FakeFileSaver();
+            History = new HistoryViewModel(session, State, store, new FakeClock(Now), Saver);
         }
 
         public FleetStore Store { get; }
@@ -30,6 +32,10 @@ public class HistoryTests
         public Session Session { get; }
 
         public long UserId { get; }
+
+        public AppState State { get; }
+
+        public FakeFileSaver Saver { get; }
 
         public HistoryViewModel History { get; }
 
@@ -316,7 +322,7 @@ public class HistoryTests
         await using var rig = await Rig.Create();
         var car = await Seeder.Car(rig.Store);
         await rig.Finished(car, await Seeder.Cat(rig.Store), Now.AddDays(-5), Now.AddDays(-4));
-        var signedOut = new HistoryViewModel(new Session(), rig.Store, new FakeClock(Now));
+        var signedOut = new HistoryViewModel(new Session(), rig.State, rig.Store, new FakeClock(Now), rig.Saver);
         Assert.False((await signedOut.Refresh()).Ok);
         Assert.Empty(signedOut.Items);
 
