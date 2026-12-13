@@ -6,6 +6,10 @@ namespace Fleet.App.Views;
 
 public partial class HistoryView : UserControl
 {
+    private HistoryViewModel Model => (HistoryViewModel)DataContext;
+
+    private async void OnExport(object sender, System.Windows.RoutedEventArgs e) => await Model.ExportCsv();
+
     public HistoryView()
     {
         InitializeComponent();

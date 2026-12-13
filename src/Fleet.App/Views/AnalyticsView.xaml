@@ -1,0 +1,43 @@
+<UserControl x:Class="Fleet.App.Views.AnalyticsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:Fleet.App.Controls"
+             AutomationProperties.AutomationId="AnalyticsView">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    <c:NonEmptyVisibilityConverter x:Key="NonEmpty" />
+    <c:InverseBooleanConverter x:Key="Not" />
+  </UserControl.Resources>
+  <DockPanel>
+    <c:PageTitle DockPanel.Dock="Top" Text="{Binding Texts[Analytics_Title]}" />
+    <c:Notice DockPanel.Dock="Top" Kind="Error" Text="{Binding ErrorText}" Margin="0,0,0,8" AutomationProperties.AutomationId="AnalyticsError" />
+    <c:Notice DockPanel.Dock="Top" Kind="Success" Text="{Binding StatusText}" Margin="0,0,0,8" AutomationProperties.AutomationId="AnalyticsStatus" />
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8" IsEnabled="{Binding IsBusy, Converter={StaticResource Not}}">
+      <c:LabeledComboBox Width="170" Label="{Binding Texts[Analytics_Period]}" Items="{Binding PeriodOptions}" DisplayMemberPath="Title"
+                         SelectedItem="{Binding PeriodFilter}" AutomationId="AnalyticsPeriodFilter" Margin="0,0,12,0" />
+      <Button Content="{Binding Texts[Export_Csv]}" VerticalAlignment="Bottom" Click="OnExport" AutomationProperties.AutomationId="AnalyticsExportButton" />
+    </StackPanel>
+    <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Height="4" Margin="0,0,0,8"
+                 Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}"
+                 AutomationProperties.Name="{Binding Texts[Status_Busy]}" AutomationProperties.AutomationId="AnalyticsBusy" />
+    <TextBlock DockPanel.Dock="Top" Text="{Binding PeriodText}" Margin="0,0,0,8" AutomationProperties.AutomationId="AnalyticsPeriodText" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <ItemsControl ItemsSource="{Binding Blocks}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <StackPanel Margin="0,0,0,16">
+              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="16" AutomationProperties.HeadingLevel="Level2" />
+              <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False"
+                        VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled"
+                        AutomationProperties.Name="{Binding Title}" Loaded="OnTableLoaded">
+                <DataGrid.Columns>
+                  <DataGridTextColumn Binding="{Binding Label}" Width="3*" />
+                  <DataGridTextColumn Binding="{Binding Value}" Width="*" />
+                </DataGrid.Columns>
+              </DataGrid>
+              <TextBlock Text="{Binding EmptyText}" Visibility="{Binding EmptyText, Converter={StaticResource NonEmpty}}" Margin="0,4,0,0" />
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

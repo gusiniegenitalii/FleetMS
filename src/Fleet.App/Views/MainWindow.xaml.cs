@@ -15,6 +15,7 @@ public partial class MainWindow : Window
         ImportViewModel import,
         HistoryViewModel history,
         NotificationsViewModel notifications,
+        AnalyticsViewModel analytics,
         Func<Vehicle?, VehicleEditViewModel> editFactory,
         Func<Vehicle, VehicleQrViewModel> qrFactory,
         Func<Vehicle, VehicleDetailsViewModel> detailsFactory)
@@ -28,6 +29,7 @@ public partial class MainWindow : Window
         ImportPanel.DataContext = import;
         HistoryPanel.DataContext = history;
         NotificationsPanel.DataContext = notifications;
+        AnalyticsPanel.DataContext = analytics;
         NotificationsPanel.OpenRequest = async id =>
         {
             shell.Navigate(MenuSection.Requests);
@@ -72,6 +74,9 @@ public partial class MainWindow : Window
                     break;
                 case MenuSection.Notifications:
                     await notifications.Refresh();
+                    break;
+                case MenuSection.Analytics:
+                    await analytics.Refresh();
                     break;
             }
         };

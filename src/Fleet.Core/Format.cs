@@ -11,6 +11,9 @@ public static class Format
     }
 
     // Whole days and hours, rounded down. Units come from the dictionary because Core holds no UI text.
+    // A whole number for the screen and for files: digits only, the same on every machine.
+    public static string FormatNumber(long value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     public static string FormatDuration(TimeSpan duration, string dayUnit, string hourUnit)
     {
         ArgumentNullException.ThrowIfNull(dayUnit);

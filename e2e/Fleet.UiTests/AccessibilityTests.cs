@@ -265,4 +265,40 @@ public class AccessibilityTests
         Assert.True(Ui.WaitFor(() => Ui.Find(main, "NotificationsGrid").FindFirstDescendant(cf => cf.ByName(unreadWord)) is null));
         Assert.True(Ui.WaitFor(() => Ui.Find(main, "MainMenu").FindFirstDescendant(cf => cf.ByName(Translator.T(Locale.Ru, MessageKey.Menu_Notifications))) is not null));
     }
+
+    [Fact]
+    public async Task S7_8_The_analytics_window_names_its_controls_and_every_table_has_column_titles()
+    {
+        using var db = TestDatabase.Create();
+        await using (var store = await FleetStore.Open(db.ConnectionString()))
+        {
+            await store.CreateUser(new Fleet.Core.NewUser("user7", "User", Fleet.Core.Role.Mechanic), Passwords.Hash(Password), DateTimeOffset.UtcNow);
+            var car = (await store.CreateVehicle(new Fleet.Core.VehicleInput("T-17", "A412BK142", "Kamaz", "5320", 1200, null), DateTimeOffset.UtcNow)).Value!;
+            var category = (await store.CreateCategory("Brakes")).Value!;
+            await store.InsertImported(new[] { new Fleet.Core.ImportedRequest("a11y-7", 2, car.Id, category.Id, "Noise", Fleet.Core.Urgency.High, null, DateTimeOffset.UtcNow.AddDays(-2)) }, DateTimeOffset.UtcNow);
+        }
+
+        using var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), TestDatabase.Password));
+        var login = host.WaitWindow("LoginWindow");
+        Ui.Type(login, "LoginField", "user7");
+        Ui.Type(login, "PasswordField", Password);
+        Ui.Click(login, "SignInButton");
+        var main = host.WaitWindow("MainWindow");
+
+        Ui.Find(main, "MainMenu").FindFirstDescendant(cf => cf.ByName(Translator.T(Locale.Ru, MessageKey.Menu_Analytics)))!.Click();
+        Assert.True(Ui.WaitFor(() => Ui.Find(main, "AnalyticsPeriodFilter").IsOffscreen == false));
+        AssertControls(main, "AnalyticsPeriodFilter", "AnalyticsExportButton");
+        foreach (var key in new[]
+        {
+            MessageKey.Analytics_BlockFleet, MessageKey.Analytics_BlockRequests, MessageKey.Analytics_BlockCategories, MessageKey.Analytics_BlockTopVehicles,
+            MessageKey.Analytics_BlockRepeating, MessageKey.Analytics_BlockAverages, MessageKey.Analytics_BlockWeekly,
+        })
+        {
+            var title = Translator.T(Locale.Ru, key);
+            Assert.True(Ui.WaitFor(() => main.FindFirstDescendant(cf => cf.ByName(title)) is not null), "No table named " + title);
+        }
+
+        Assert.True(Ui.WaitFor(() => main.FindFirstDescendant(cf => cf.ByName(Translator.T(Locale.Ru, MessageKey.Analytics_ColumnLabel))) is not null));
+        Assert.True(Ui.WaitFor(() => main.FindFirstDescendant(cf => cf.ByName(Translator.T(Locale.Ru, MessageKey.Analytics_ColumnValue))) is not null));
+    }
 }
