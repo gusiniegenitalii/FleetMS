@@ -161,4 +161,40 @@ public class AccessibilityTests
 
         AssertControls(main, "CategoryNameField", "CreateCategoryButton", "RenameCategoryButton", "ActivateCategoryButton", "DeactivateCategoryButton", "CategoriesGrid");
     }
+
+    [Theory]
+    [InlineData(Fleet.Core.Role.Mechanic)]
+    [InlineData(Fleet.Core.Role.Admin)]
+    public async Task S4_12_The_requests_view_and_the_card_name_their_controls(Fleet.Core.Role role)
+    {
+        using var db = TestDatabase.Create();
+        await using (var store = await FleetStore.Open(db.ConnectionString()))
+        {
+            await store.CreateUser(new Fleet.Core.NewUser("user1", "User", role), Passwords.Hash(Password), DateTimeOffset.UtcNow);
+            var car = (await store.CreateVehicle(new Fleet.Core.VehicleInput("T-17", "A412BK142", "Kamaz", "5320", 1200, null), DateTimeOffset.UtcNow)).Value!;
+            var category = (await store.CreateCategory("Brakes")).Value!;
+            await store.InsertImported(new[] { new Fleet.Core.ImportedRequest("a11y-1", 2, car.Id, category.Id, "Noise", Fleet.Core.Urgency.High, null, DateTimeOffset.UtcNow) }, DateTimeOffset.UtcNow);
+        }
+
+        using var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), TestDatabase.Password));
+        var login = host.WaitWindow("LoginWindow");
+        Ui.Type(login, "LoginField", "user1");
+        Ui.Type(login, "PasswordField", Password);
+        Ui.Click(login, "SignInButton");
+        var main = host.WaitWindow("MainWindow");
+
+        Ui.Find(main, "MainMenu").FindFirstDescendant(cf => cf.ByName(Translator.T(Locale.Ru, MessageKey.Menu_Requests)))!.Click();
+        Assert.True(Ui.WaitFor(() => Ui.Find(main, "RequestsGrid").FindFirstDescendant(cf => cf.ByControlType(FlaUI.Core.Definitions.ControlType.DataItem)) is not null));
+        AssertControls(main, "RequestStatusFilter", "RequestUrgencyFilter", "RequestCategoryFilter", "RequestSearchField", "RequestsGrid");
+
+        Ui.Find(main, "RequestsGrid").FindFirstDescendant(cf => cf.ByControlType(FlaUI.Core.Definitions.ControlType.DataItem))!.Patterns.SelectionItem.Pattern.Select();
+        Assert.True(Ui.WaitFor(() => !string.IsNullOrEmpty(Ui.Find(main, "RequestTitle").Name)));
+        AssertControls(main, "RequestTitle", "RequestStatusBadge", "RequestDescription", "RequestHistory");
+        var form = Ui.WaitFor(() => main.FindFirstDescendant(cf => cf.ByAutomationId("ApplyStatusButton")) is { IsOffscreen: false });
+        Assert.Equal(role == Fleet.Core.Role.Mechanic, form);
+        if (role == Fleet.Core.Role.Mechanic)
+        {
+            AssertControls(main, "TargetStatusField", "DiagnosisField", "WorkDoneField", "PartsNoteField", "RejectReasonField", "ApplyStatusButton");
+        }
+    }
 }
