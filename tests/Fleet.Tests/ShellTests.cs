@@ -75,4 +75,21 @@ public class ShellTests
         shell.SelectedEntry = null;
         Assert.Equal(MenuSection.Users, shell.CurrentSection);
     }
+
+    [Theory]
+    [InlineData(Role.Mechanic, false)]
+    [InlineData(Role.Admin, true)]
+    public void S5_9_Both_roles_get_the_vehicles_and_history_entries_and_only_the_admin_gets_the_management_ones(Role role, bool admin)
+    {
+        var session = new Session();
+        session.SignIn(new User(1, "someone", "Someone", role, true, DateTimeOffset.UnixEpoch));
+        var shell = new ShellViewModel(session, new FakeNavigator(), new FakeAudit());
+
+        var sections = shell.Menu.Select(m => m.Section).ToArray();
+
+        Assert.Contains(MenuSection.Vehicles, sections);
+        Assert.Contains(MenuSection.History, sections);
+        Assert.Equal(admin, sections.Contains(MenuSection.Users));
+        Assert.Equal(admin, sections.Contains(MenuSection.Categories));
+    }
 }
