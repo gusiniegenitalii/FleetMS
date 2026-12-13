@@ -1,3 +1,5 @@
+using Fleet.Data;
+
 namespace Fleet.Presentation.Jobs;
 
 // Looks for new requests that nobody has taken for too long, once a minute while the main window is open.

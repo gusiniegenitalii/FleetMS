@@ -1,3 +1,4 @@
+using Fleet.Data;
 using Fleet.Presentation.ViewModels;
 
 namespace Fleet.Presentation.Jobs;
