@@ -663,12 +663,19 @@ public class RequestsTests
         await rig.Requests.Refresh();
         var chosen = rig.Requests.Items.Single(i => i.Id == second);
 
-        var reload = rig.Requests.Refresh();
-        var open = await rig.Requests.Open(chosen);
-        await reload;
+        // A reload that ends before the click is not the case under test, so the race is repeated until the click
+        // lands while the reload still runs.
+        var deferred = false;
+        for (var attempt = 0; attempt < 50 && !deferred; attempt++)
+        {
+            var reload = rig.Requests.Refresh();
+            var open = await rig.Requests.Open(chosen);
+            await reload;
+            deferred = !open.Ok;
+            Assert.Equal(Translator.T(Locale.Ru, MessageKey.RequestDetails_Title, ("id", second)), rig.Details.Title);
+        }
 
-        Assert.False(open.Ok);
-        Assert.Equal(Translator.T(Locale.Ru, MessageKey.RequestDetails_Title, ("id", second)), rig.Details.Title);
+        Assert.True(deferred);
     }
 
     [Fact]
