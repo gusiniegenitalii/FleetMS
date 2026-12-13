@@ -119,16 +119,8 @@ public static class Analytics
 
     private static Instant? FirstChange(IEnumerable<StatusChange> changes, RequestStatus status)
     {
-        Instant? first = null;
-        foreach (var change in changes)
-        {
-            if (change.ToStatus == status && (first is null || change.At < first))
-            {
-                first = change.At;
-            }
-        }
-
-        return first;
+        var moments = changes.Where(c => c.ToStatus == status).Select(c => c.At).ToList();
+        return moments.Count == 0 ? null : moments.Min();
     }
 
     // From the first move to repair to the first check after it.
