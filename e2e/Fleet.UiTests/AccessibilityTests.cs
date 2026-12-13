@@ -232,4 +232,37 @@ public class AccessibilityTests
         Assert.Contains(Translator.T(Locale.Ru, MessageKey.State_Attention), Ui.Find(card, "CardState").Name, StringComparison.Ordinal);
         Ui.Click(card, "CardCloseButton");
     }
+
+    [Fact]
+    public async Task S6_10_The_notifications_view_marks_unread_in_words_and_the_menu_shows_the_count()
+    {
+        using var db = TestDatabase.Create();
+        await using (var store = await FleetStore.Open(db.ConnectionString()))
+        {
+            await store.CreateUser(new Fleet.Core.NewUser("user6", "User", Fleet.Core.Role.Mechanic), Passwords.Hash(Password), DateTimeOffset.UtcNow);
+            var car = (await store.CreateVehicle(new Fleet.Core.VehicleInput("T-17", "A412BK142", "Kamaz", "5320", 1200, null), DateTimeOffset.UtcNow)).Value!;
+            var category = (await store.CreateCategory("Brakes")).Value!;
+            await store.InsertImported(new[] { new Fleet.Core.ImportedRequest("a11y-6", 2, car.Id, category.Id, "Noise", Fleet.Core.Urgency.High, null, DateTimeOffset.UtcNow) }, DateTimeOffset.UtcNow);
+        }
+
+        using var host = AppHost.Start(AppHost.SettingsJson(db.Settings(), TestDatabase.Password));
+        var login = host.WaitWindow("LoginWindow");
+        Ui.Type(login, "LoginField", "user6");
+        Ui.Type(login, "PasswordField", Password);
+        Ui.Click(login, "SignInButton");
+        var main = host.WaitWindow("MainWindow");
+
+        var unreadTitle = Translator.T(Locale.Ru, MessageKey.Menu_NotificationsUnread, ("count", 1));
+        Assert.True(Ui.WaitFor(() => Ui.Find(main, "MainMenu").FindFirstDescendant(cf => cf.ByName(unreadTitle)) is not null));
+        Ui.Find(main, "MainMenu").FindFirstDescendant(cf => cf.ByName(unreadTitle))!.Click();
+        Assert.True(Ui.WaitFor(() => Ui.Find(main, "NotificationsGrid").IsOffscreen == false));
+        AssertControls(main, "NotificationsGrid", "MarkReadButton", "MarkAllReadButton");
+        var unreadWord = Translator.T(Locale.Ru, MessageKey.Notifications_New);
+        Assert.True(Ui.WaitFor(() => Ui.Find(main, "NotificationsGrid").FindFirstDescendant(cf => cf.ByName(unreadWord)) is not null));
+
+        Ui.Click(main, "MarkAllReadButton");
+
+        Assert.True(Ui.WaitFor(() => Ui.Find(main, "NotificationsGrid").FindFirstDescendant(cf => cf.ByName(unreadWord)) is null));
+        Assert.True(Ui.WaitFor(() => Ui.Find(main, "MainMenu").FindFirstDescendant(cf => cf.ByName(Translator.T(Locale.Ru, MessageKey.Menu_Notifications))) is not null));
+    }
 }

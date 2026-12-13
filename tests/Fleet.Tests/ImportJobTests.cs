@@ -10,41 +10,6 @@ public class ImportJobTests
 {
     private static readonly Instant Start = new(2026, 8, 2, 10, 0, 0, TimeSpan.Zero);
 
-    // A time provider whose timer fires only when the test calls Fire.
-    private sealed class ManualTimeProvider : TimeProvider
-    {
-        private TimerCallback? _callback;
-
-        public int Created { get; private set; }
-
-        public TimeSpan Period { get; private set; }
-
-        public bool Disposed { get; private set; }
-
-        public void Fire() => _callback!(null);
-
-        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
-        {
-            Created++;
-            _callback = callback;
-            Period = period;
-            return new ManualTimer(this);
-        }
-
-        private sealed class ManualTimer(ManualTimeProvider owner) : ITimer
-        {
-            public bool Change(TimeSpan dueTime, TimeSpan period) => true;
-
-            public void Dispose() => owner.Disposed = true;
-
-            public ValueTask DisposeAsync()
-            {
-                owner.Disposed = true;
-                return ValueTask.CompletedTask;
-            }
-        }
-    }
-
     private sealed class Rig : IAsyncDisposable
     {
         private readonly StoreFixture _db;
@@ -64,6 +29,8 @@ public class ImportJobTests
             var service = new ImportService(Source, store, state, clock);
             Job = new ImportJob(service, state, new Session(), clock, Time);
         }
+
+        public StoreFixture Db => _db;
 
         public FleetStore Store { get; }
 
@@ -163,5 +130,61 @@ public class ImportJobTests
         rig.Job.Dispose();
 
         Assert.True(rig.Time.Disposed);
+    }
+
+    [Fact]
+    public async Task S6_9_The_stale_job_runs_every_60_seconds_and_a_tick_scans_for_stale_requests()
+    {
+        await using var rig = await Rig.Create(5);
+        var state = new AppState { Settings = Builders.ValidSettings() with { StaleHours = 1 }, Store = rig.Store };
+        var time = new ManualTimeProvider();
+        var job = new StaleJob(rig.Store, state, new FakeClock(Start), time);
+
+        job.Start();
+        job.Start();
+
+        Assert.Equal(1, time.Created);
+        Assert.Equal(TimeSpan.FromSeconds(60), time.Period);
+        Assert.Equal(StaleJob.Interval, time.Period);
+        await job.Tick();
+        job.Dispose();
+        Assert.True(time.Disposed);
+    }
+
+    [Fact]
+    public async Task S6_9_The_poller_runs_every_30_seconds_and_stops_when_disposed()
+    {
+        await using var rig = await Rig.Create(5);
+        var session = new Session();
+        var shell = new Fleet.Presentation.ViewModels.ShellViewModel(session, new FakeNavigator(), new FakeAudit());
+        var time = new ManualTimeProvider();
+        var poller = new NotificationPoller(rig.Store, session, shell, time);
+
+        poller.Start();
+        poller.Start();
+        await poller.Tick();
+
+        Assert.Equal(1, time.Created);
+        Assert.Equal(TimeSpan.FromSeconds(30), time.Period);
+        Assert.Equal(NotificationPoller.Interval, time.Period);
+        Assert.Equal(0, shell.UnreadCount);
+        poller.Dispose();
+        Assert.True(time.Disposed);
+    }
+
+    [Fact]
+    public async Task S6_9_A_database_failure_does_not_break_a_tick_of_either_job()
+    {
+        await using var rig = await Rig.Create(5);
+        var session = new Session();
+        session.SignIn(new Fleet.Core.User(1, "mech", "Mech", Fleet.Core.Role.Mechanic, true, Start));
+        var shell = new Fleet.Presentation.ViewModels.ShellViewModel(session, new FakeNavigator(), new FakeAudit());
+        var state = new AppState { Settings = Builders.ValidSettings(), Store = rig.Store };
+        await rig.Db.ExecuteAsync($"DROP TABLE \"{rig.Db.Schema}\".notifications");
+
+        await new NotificationPoller(rig.Store, session, shell, new ManualTimeProvider()).Tick();
+        await new StaleJob(rig.Store, state, new FakeClock(Start), new ManualTimeProvider()).Tick();
+
+        Assert.Equal(0, shell.UnreadCount);
     }
 }

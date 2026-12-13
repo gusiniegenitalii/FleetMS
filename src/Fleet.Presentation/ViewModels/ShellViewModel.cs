@@ -37,6 +37,7 @@ public sealed class ShellViewModel : ViewModelBase
     private readonly INavigator _navigator;
     private readonly IAuditLog _audit;
     private MenuSection? _currentSection;
+    private int _unreadCount;
 
     public ShellViewModel(Session session, INavigator navigator, IAuditLog audit)
     {
@@ -50,8 +51,29 @@ public sealed class ShellViewModel : ViewModelBase
     public IReadOnlyList<MenuEntry> Menu => Sections
         .Where(entry => _session.Can(entry.Value.Action))
         .OrderBy(entry => entry.Key)
-        .Select(entry => new MenuEntry(entry.Key, Translator.T(Locale.Ru, entry.Value.Title)))
+        .Select(entry => new MenuEntry(entry.Key, MenuTitle(entry.Key, entry.Value.Title)))
         .ToList();
+
+    // The number of unread notifications; the menu shows it next to the entry while it is above zero.
+    public int UnreadCount => _unreadCount;
+
+    public void SetUnreadCount(int count)
+    {
+        if (_unreadCount == count)
+        {
+            return;
+        }
+
+        _unreadCount = count;
+        OnPropertyChanged(nameof(UnreadCount));
+        OnPropertyChanged(nameof(Menu));
+        OnPropertyChanged(nameof(SelectedEntry));
+    }
+
+    private string MenuTitle(MenuSection section, MessageKey title) =>
+        section == MenuSection.Notifications && _unreadCount > 0
+            ? Translator.T(Locale.Ru, MessageKey.Menu_NotificationsUnread, ("count", _unreadCount))
+            : Translator.T(Locale.Ru, title);
 
     // What the menu list binds to: choosing an entry opens its section.
     public MenuEntry? SelectedEntry
@@ -94,6 +116,7 @@ public sealed class ShellViewModel : ViewModelBase
         }
 
         _session.SignOut();
+        _unreadCount = 0;
         CurrentSection = null;
         _navigator.Show(WindowKind.Login);
         _navigator.CloseAllExcept(WindowKind.Login);
