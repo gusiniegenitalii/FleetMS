@@ -251,7 +251,8 @@ public sealed class HistoryViewModel : ViewModelBase
             ? Format.FormatDuration(closed - row.CreatedAt, Text(MessageKey.History_DayUnit), Text(MessageKey.History_HourUnit))
             : "\u2014";
 
-    // The pairs of vehicle and category that RepeatRule calls repeating among the rows of the filter.
+    // The pairs of vehicle and category that RepeatRule calls repeating among the rows of the filter. The rows come
+    // newest first and are capped, so on an extreme history the oldest rows, outside the 90 day window, are the ones left out.
     private async Task LoadRepeats(HistoryFilter filter, Instant now)
     {
         var rows = await _store.ExportHistory(filter with { PageNumber = 1 }, now, RepeatRowLimit);
