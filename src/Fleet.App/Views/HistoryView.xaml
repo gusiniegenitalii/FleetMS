@@ -7,6 +7,8 @@
   </UserControl.Resources>
   <DockPanel>
     <c:PageTitle DockPanel.Dock="Top" Text="{Binding Texts[History_Title]}" />
+    <c:Notice DockPanel.Dock="Top" Kind="Error" Text="{Binding ErrorText}" Margin="0,0,0,8" AutomationProperties.AutomationId="HistoryError" />
+    <c:Notice DockPanel.Dock="Top" Kind="Success" Text="{Binding StatusText}" Margin="0,0,0,8" AutomationProperties.AutomationId="HistoryStatus" />
     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
       <c:LabeledComboBox Width="200" Label="{Binding Texts[History_FilterVehicle]}" Items="{Binding VehicleOptions}" DisplayMemberPath="Title"
                          SelectedItem="{Binding VehicleFilter}" AutomationId="HistoryVehicleFilter" Margin="0,0,12,0" />
@@ -15,7 +17,8 @@
       <c:LabeledComboBox Width="150" Label="{Binding Texts[History_FilterPeriod]}" Items="{Binding PeriodOptions}" DisplayMemberPath="Title"
                          SelectedItem="{Binding PeriodFilter}" AutomationId="HistoryPeriodFilter" Margin="0,0,12,0" />
       <c:LabeledComboBox Width="150" Label="{Binding Texts[History_FilterScope]}" Items="{Binding ScopeOptions}" DisplayMemberPath="Title"
-                         SelectedItem="{Binding ScopeFilter}" AutomationId="HistoryScopeFilter" />
+                         SelectedItem="{Binding ScopeFilter}" AutomationId="HistoryScopeFilter" Margin="0,0,12,0" />
+      <Button Content="{Binding Texts[Export_Csv]}" VerticalAlignment="Bottom" Click="OnExport" AutomationProperties.AutomationId="HistoryExportButton" />
     </WrapPanel>
     <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Height="4" Margin="0,0,0,8"
                  Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}"

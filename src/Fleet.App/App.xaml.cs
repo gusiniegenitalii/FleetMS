@@ -81,8 +81,9 @@ public partial class App : Application
                 vehicles,
                 new CategoriesViewModel(session, store),
                 new ImportViewModel(session, state, store, clock, import),
-                new HistoryViewModel(session, store, clock),
+                new HistoryViewModel(session, state, store, clock, saver),
                 new NotificationsViewModel(session, state, store, clock, shell),
+                new AnalyticsViewModel(session, state, store, clock, saver),
                 vehicle => new VehicleEditViewModel(vehicles, session, clock, vehicle),
                 vehicle => new VehicleQrViewModel(session, state, saver, vehicle),
                 vehicle => new VehicleDetailsViewModel(session, state, store, clock, vehicle));
