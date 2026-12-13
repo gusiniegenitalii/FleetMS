@@ -34,7 +34,6 @@ public class FormatTests
 
     [Theory]
     [InlineData(23 * 60 + 59, "23 h")]
-    [InlineData(24 * 60 - 1, "23 h")]
     [InlineData(47 * 60 + 59, "1 d 23 h")]
     [InlineData(48 * 60, "2 d")]
     [InlineData(10 * 24 * 60 + 61, "10 d 1 h")]
