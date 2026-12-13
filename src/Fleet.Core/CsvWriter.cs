@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text;
 
 namespace Fleet.Core;
@@ -7,6 +8,7 @@ namespace Fleet.Core;
 public static class CsvWriter
 {
     private static readonly char[] FormulaStarts = { '=', '+', '-', '@', '\t', '\r' };
+    private static readonly SearchValues<char> NeedsQuotes = SearchValues.Create("\";\r\n");
 
     public static byte[] Write(IEnumerable<IReadOnlyList<string?>> rows)
     {
@@ -30,7 +32,7 @@ public static class CsvWriter
         }
 
         var safe = Array.IndexOf(FormulaStarts, value[0]) >= 0 ? "'" + value : value;
-        return safe.IndexOfAny(new[] { '"', ';', '\r', '\n' }) >= 0
+        return safe.AsSpan().IndexOfAny(NeedsQuotes) >= 0
             ? "\"" + safe.Replace("\"", "\"\"", StringComparison.Ordinal) + "\""
             : safe;
     }

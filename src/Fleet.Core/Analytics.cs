@@ -144,6 +144,6 @@ public static class Analytics
         return checks.Count == 0 ? null : checks.Min(c => c.At) - started;
     }
 
-    private static TimeSpan? Average(IReadOnlyList<TimeSpan> spans) =>
+    private static TimeSpan? Average(List<TimeSpan> spans) =>
         spans.Count == 0 ? null : TimeSpan.FromTicks((long)spans.Average(s => s.Ticks));
 }
