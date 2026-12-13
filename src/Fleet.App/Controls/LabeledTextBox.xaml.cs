@@ -20,6 +20,9 @@ public partial class LabeledTextBox : UserControl
     public static readonly DependencyProperty IsRequiredProperty =
         DependencyProperty.Register(nameof(IsRequired), typeof(bool), typeof(LabeledTextBox), new PropertyMetadata(false));
 
+    public static readonly DependencyProperty IsMultilineProperty =
+        DependencyProperty.Register(nameof(IsMultiline), typeof(bool), typeof(LabeledTextBox), new PropertyMetadata(false, (d, e) => ((LabeledTextBox)d).ApplyMultiline((bool)e.NewValue)));
+
     public static readonly DependencyProperty AutomationIdProperty =
         DependencyProperty.Register(nameof(AutomationId), typeof(string), typeof(LabeledTextBox), new PropertyMetadata(string.Empty));
 
@@ -29,6 +32,22 @@ public partial class LabeledTextBox : UserControl
     }
 
     public void FocusInput() => Input.Focus();
+
+    // A long text: Enter starts a new line, the text wraps and the box grows to a few lines.
+    public bool IsMultiline
+    {
+        get => (bool)GetValue(IsMultilineProperty);
+        set => SetValue(IsMultilineProperty, value);
+    }
+
+    private void ApplyMultiline(bool multiline)
+    {
+        Input.AcceptsReturn = multiline;
+        Input.TextWrapping = multiline ? TextWrapping.Wrap : TextWrapping.NoWrap;
+        Input.MinLines = multiline ? 3 : 1;
+        Input.MaxLines = multiline ? 6 : int.MaxValue;
+        Input.VerticalScrollBarVisibility = multiline ? ScrollBarVisibility.Auto : ScrollBarVisibility.Hidden;
+    }
 
     public string Label
     {
