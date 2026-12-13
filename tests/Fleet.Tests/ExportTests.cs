@@ -84,6 +84,7 @@ public class ExportTests
         await rig.Finished(first, brakes, Now.AddDays(-20), "d20");
         await rig.Finished(second, brakes, Now.AddDays(-15), "other");
         await rig.Finished(first, brakes, Now.AddDays(-200), "too old");
+        await rig.History.Refresh();
         rig.History.VehicleFilter = rig.History.VehicleOptions.Single(o => o.Id == first.Id);
         await rig.History.Refresh();
 
