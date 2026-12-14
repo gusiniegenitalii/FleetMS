@@ -76,7 +76,7 @@ public class SettingsTests
             new[]
             {
                 "database.host", "database.name", "database.user", "database.passwordProtected", "sheet.spreadsheetId",
-                "sheet.serviceAccountKeyPath", "sheet.timeZone", "form.urlTemplate", "display.timeZone",
+                "sheet.timeZone", "form.urlTemplate", "display.timeZone",
             }.Order(),
             model.Errors.Keys.Order());
         Assert.All(model.Errors.Values, text => Assert.Equal(Text(ErrorCode.SettingsInvalid), text));

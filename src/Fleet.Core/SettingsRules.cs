@@ -27,7 +27,6 @@ public static class SettingsRules
         var sheet = settings.Sheet;
         Check(!string.IsNullOrWhiteSpace(sheet?.SpreadsheetId), "sheet.spreadsheetId");
         Check(!string.IsNullOrWhiteSpace(sheet?.TabName), "sheet.tabName");
-        Check(!string.IsNullOrWhiteSpace(sheet?.ServiceAccountKeyPath), "sheet.serviceAccountKeyPath");
         Check(IsKnownZone(sheet?.TimeZone), "sheet.timeZone");
         Check(HasAllHeaders(sheet?.Headers), "sheet.headers");
 
