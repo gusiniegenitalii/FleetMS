@@ -29,7 +29,7 @@ public sealed class NotificationPoller : IDisposable
             return;
         }
 
-        _timer = _time.CreateTimer(_ => _ = Tick(), null, Interval, Interval);
+        _timer = _time.CreateTimer(_ => _ = Background.Run("notifications", Tick), null, Interval, Interval);
     }
 
     // A database failure leaves the number as it was; the next tick asks again.

@@ -28,7 +28,7 @@ public sealed class ImportJob : IDisposable
         }
 
         var period = TimeSpan.FromMinutes(minutes);
-        _timer = _time.CreateTimer(_ => _ = Tick(), null, period, period);
+        _timer = _time.CreateTimer(_ => _ = Background.Run("import", Tick), null, period, period);
     }
 
     // One tick of the timer. A run that is still going makes the service skip this one.

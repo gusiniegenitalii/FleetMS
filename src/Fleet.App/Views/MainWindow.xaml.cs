@@ -82,5 +82,10 @@ public partial class MainWindow : Window
         };
     }
 
+    // Set by the application: opens the "About" window.
+    public Action? OpenAbout { get; set; }
+
+    private void OnAbout(object sender, RoutedEventArgs e) => OpenAbout?.Invoke();
+
     private void OnSignOut(object sender, RoutedEventArgs e) => ((ShellViewModel)DataContext).SignOut();
 }

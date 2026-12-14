@@ -12,7 +12,7 @@ public sealed class StoreFixture : IAsyncDisposable
     {
         _adminConnectionString = adminConnectionString;
         Schema = schema;
-        ConnectionString = new NpgsqlConnectionStringBuilder(adminConnectionString) { SearchPath = schema }.ConnectionString;
+        ConnectionString = new NpgsqlConnectionStringBuilder(adminConnectionString) { SearchPath = schema, ApplicationName = schema }.ConnectionString;
     }
 
     public string AdminConnectionString => _adminConnectionString;

@@ -22,6 +22,7 @@ public enum WindowKind
     VehicleEdit,
     VehicleQr,
     UserEdit,
+    About,
 }
 
 public interface INavigator

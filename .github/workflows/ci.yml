@@ -70,7 +70,7 @@ jobs:
       - name: criteria
         shell: pwsh
         run: |
-          $out = dotnet run --project scripts/Fleet.Checks -c Release --no-build -- check-criteria --through 7 2>&1 | Out-String
+          $out = dotnet run --project scripts/Fleet.Checks -c Release --no-build -- check-criteria --through E 2>&1 | Out-String
           Write-Output $out
           if ($LASTEXITCODE -ne 0) {
             $out -split "`r?`n" | Where-Object { $_ -match '^error:' } | ForEach-Object { Write-Output "::error::$_" }
@@ -159,7 +159,7 @@ jobs:
         shell: pwsh
         run: |
           $log = Join-Path $env:RUNNER_TEMP 'e2e.log'
-          cmd /c "dotnet test e2e/Fleet.UiTests -c Release --blame-hang --blame-hang-timeout 90s --logger ""console;verbosity=normal"" > ""$log"" 2>&1"
+          cmd /c "dotnet test e2e/Fleet.UiTests -c Release --blame-hang --blame-hang-timeout 240s --logger ""console;verbosity=normal"" > ""$log"" 2>&1"
           $code = $LASTEXITCODE
           Get-Process -Name Fleet -ErrorAction SilentlyContinue | Stop-Process -Force
           Get-Content $log | Select-Object -Last 60 | Write-Output

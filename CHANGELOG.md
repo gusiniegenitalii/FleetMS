@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes of the product are listed here, newest first.
+
+## Unreleased
+
+- Operational readiness: structured JSON log with daily files and 14 days of retention; a message with a "Repeat" button when the database is
+  unreachable; a short error window instead of a crash on an unexpected exception; background tasks no longer stop the application;
+  the "About" window with the application and schema versions; the settings window lists every wrong value found at start.
+- No migration in this release changes existing data.
+
+## Before you upgrade
+
+A migration that changes or removes existing data is always named here. Before installing such a release make a copy of the database:
+
+```powershell
+pg_dump --host <host> --username <user> --format custom --file fleet-before-upgrade.dump <database>
+```
+
+The settings file (`%APPDATA%\Fleet\settings.json`) is read by every later release: a value that an old file lacks takes its default.

@@ -472,6 +472,7 @@ public sealed class FleetStore : IFleetStore
                 }
 
                 await c.SaveChangesAsync();
+                c.ChangeTracker.Clear();
                 inserted++;
             }
 
@@ -955,21 +956,55 @@ public sealed class FleetStore : IFleetStore
 
     private async Task<T> Read<T>(Func<FleetDbContext, Task<T>> action)
     {
-        await using var context = new FleetDbContext(_options);
-        return await action(context);
+        try
+        {
+            await using var context = new FleetDbContext(_options);
+            return await action(context);
+        }
+        catch (Exception e) when (IsConnectionFailure(e))
+        {
+            throw Unavailable(e);
+        }
     }
 
     // Every write runs in one transaction that first takes the application advisory lock,
     // so two clients write one after another and re-read the state under the lock.
     private async Task<T> Write<T>(Func<FleetDbContext, Task<T>> action)
     {
-        await using var context = new FleetDbContext(_options);
-        await using var transaction = await context.Database.BeginTransactionAsync();
-        await context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({LockKey})");
-        var result = await action(context);
-        await transaction.CommitAsync();
-        return result;
+        try
+        {
+            await using var context = new FleetDbContext(_options);
+            await using var transaction = await context.Database.BeginTransactionAsync();
+            await context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({LockKey})");
+            var result = await action(context);
+            await transaction.CommitAsync();
+            return result;
+        }
+        catch (Exception e) when (IsConnectionFailure(e))
+        {
+            // The transaction was not committed, so nothing of the command stays in the database.
+            throw Unavailable(e);
+        }
     }
+
+    // A lost or refused connection, a timeout or a server that is shutting down; an error of the SQL itself is not one.
+    public static bool IsConnectionFailure(Exception exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        if (exception is TimeoutException)
+        {
+            return true;
+        }
+
+        return FindNpgsql(exception) is { } npgsql
+            && (npgsql is not PostgresException server
+                || server.SqlState.StartsWith("08", StringComparison.Ordinal)
+                || server.SqlState.StartsWith("57P", StringComparison.Ordinal)
+                || server.SqlState == "53300");
+    }
+
+    private static FleetStoreException Unavailable(Exception inner) =>
+        new(ErrorCode.DatabaseUnavailable, "The database is not reachable.", inner);
 
     private async Task Migrate()
     {
