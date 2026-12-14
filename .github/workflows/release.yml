@@ -1,0 +1,96 @@
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: version
+        id: version
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = $tag.TrimStart('v')
+          $project = Get-Content src/Fleet.App/Fleet.App.csproj -Raw
+          $inProject = [regex]::Match($project, '<Version>([^<]+)</Version>').Groups[1].Value
+          $top = (Get-Content CHANGELOG.md | Where-Object { $_ -match '^## ' } | Where-Object { $_ -notmatch 'Before you upgrade' } | Select-Object -First 1)
+          Write-Output "tag=$version project=$inProject changelog='$top'"
+          if ($inProject -ne $version) { Write-Output "::error::Fleet.App.csproj has version $inProject, the tag is $version"; exit 1 }
+          if (-not $top.StartsWith("## $version")) { Write-Output "::error::The top entry of CHANGELOG.md is not $version"; exit 1 }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+      - name: green ci on this commit
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $json = gh api "repos/${{ github.repository }}/actions/workflows/ci.yml/runs?head_sha=${{ github.sha }}&status=success" | ConvertFrom-Json
+          if ($json.total_count -lt 1) { Write-Output "::error::No successful ci run for ${{ github.sha }}. Tag a commit of the main branch whose ci is green."; exit 1 }
+
+  release:
+    needs: check
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: build
+        shell: pwsh
+        run: |
+          dotnet publish src/Fleet.App -c Release -r win-x64 --self-contained -o artifacts/app
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: archive
+        shell: pwsh
+        run: |
+          $version = "${{ needs.check.outputs.version }}"
+          $name = "Fleet-$version-win-x64"
+          New-Item -ItemType Directory -Path "artifacts/$name" | Out-Null
+          Copy-Item -Path artifacts/app/* -Destination "artifacts/$name" -Recurse
+          Compress-Archive -Path "artifacts/$name" -DestinationPath "artifacts/$name.zip"
+          $hash = (Get-FileHash "artifacts/$name.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $name.zip" | Out-File -FilePath "artifacts/$name.zip.sha256" -Encoding ascii
+      - name: notes
+        shell: pwsh
+        run: |
+          $version = "${{ needs.check.outputs.version }}"
+          $lines = Get-Content CHANGELOG.md
+          $start = ($lines | Select-String -Pattern "^## $([regex]::Escape($version))" | Select-Object -First 1).LineNumber
+          $entry = @()
+          foreach ($line in $lines[$start..($lines.Length - 1)]) {
+            if ($line -match '^## ') { break }
+            $entry += $line
+          }
+          $how = @"
+
+          ## How to run
+
+          1. Download ``Fleet-$version-win-x64.zip`` below and unpack it into any folder. Windows 10 or 11 (64-bit); .NET does not need to be installed.
+          2. Start ``Fleet.exe``. Windows may show "Windows protected your PC" because the file is not signed: choose "More info", then "Run anyway".
+          3. The settings window opens on the first start: the address and credentials of an empty PostgreSQL database, the Google Sheet, the key file of the service account. Then create the administrator.
+
+          The SHA-256 sum of the archive is in the ``.sha256`` file. Before updating from an earlier release make a copy of the database (see "Before you upgrade" in CHANGELOG.md).
+          "@
+          (($entry -join "`n").Trim() + "`n" + $how) | Out-File -FilePath notes.md -Encoding utf8
+      - name: publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = "${{ needs.check.outputs.version }}"
+          $name = "Fleet-$version-win-x64"
+          gh release create "${{ github.ref_name }}" "artifacts/$name.zip" "artifacts/$name.zip.sha256" --title "Fleet $version" --notes-file notes.md --verify-tag
+          if ($LASTEXITCODE -ne 0) { exit 1 }

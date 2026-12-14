@@ -2,11 +2,12 @@
 
 All notable changes of the product are listed here, newest first.
 
-## Unreleased
+## 0.1.0 - 2026-12-14
 
 - Operational readiness: structured JSON log with daily files and 14 days of retention; a message with a "Repeat" button when the database is
   unreachable; a short error window instead of a crash on an unexpected exception; background tasks no longer stop the application;
   the "About" window with the application and schema versions; the settings window lists every wrong value found at start.
+- First release: requests import from the Google Sheet, processing by the mechanic, vehicle cards and history, notifications, analytics and export.
 - No migration in this release changes existing data.
 
 ## Before you upgrade
