@@ -7,5 +7,8 @@
   },
   "sheet": {
     "spreadsheetId": "1DXyYCjGP7SgCQNZ1Yh0RgzayS93tdxhzGQ4PUf3EBsk"
+  },
+  "form": {
+    "urlTemplate": "https://docs.google.com/forms/d/e/1FAIpQLSf8QKk2hTua3yKxJHDpBDpuzlDC2VwSIBvxtIHjpqy8D3FsuQ/viewform?usp=pp_url&entry.1416446102={fleetNumber}"
   }
 }
