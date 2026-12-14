@@ -244,7 +244,7 @@ public class AccessibilityTests
 
         var about = host.WaitWindow("AboutWindow");
         Assert.Contains(AppInfo.Version, Ui.Find(about, "AboutVersion").Name, StringComparison.Ordinal);
-        Assert.True(Ui.WaitFor(() => Ui.Find(about, "AboutSchema").Name.EndsWith("1", StringComparison.Ordinal)));
+        Assert.True(Ui.WaitFor(() => Ui.Find(about, "AboutSchema").Name.EndsWith('1')));
     }
 
     [Fact]

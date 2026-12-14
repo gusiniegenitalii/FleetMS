@@ -28,7 +28,7 @@ public class LoadTests
     private static double Serial(DateTimeOffset moment, string zoneId) =>
         (TimeZoneInfo.ConvertTime(moment, TimeZoneInfo.FindSystemTimeZoneById(zoneId)).DateTime - new DateTime(1899, 12, 30)).TotalDays;
 
-    private static IReadOnlyList<IReadOnlyList<object?>> Rows(AppSettings settings, int from, int count, DateTimeOffset now)
+    private static List<IReadOnlyList<object?>> Rows(AppSettings settings, int from, int count, DateTimeOffset now)
     {
         var titles = settings.Sheet.Headers;
         var rows = new List<IReadOnlyList<object?>>
