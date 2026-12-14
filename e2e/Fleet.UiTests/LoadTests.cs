@@ -13,6 +13,7 @@ public class LoadTests
     private const int Vehicles = 500;
     private const int KnownRows = 20000;
     private const int NewRows = 1000;
+    private const int SheetRows = 60;
     private static readonly TimeSpan FirstPageLimit = TimeSpan.FromMilliseconds(300);
     private static readonly TimeSpan NewImportLimit = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan KnownImportLimit = TimeSpan.FromSeconds(5);
@@ -107,16 +108,16 @@ public class LoadTests
             var first = stores[0];
             var mechanic = (await first.CreateUser(new NewUser("mech", "Mech", Role.Mechanic), "hash", now)).Value!;
             await first.CreateCategory("Brakes");
-            for (var i = 0; i < 5; i++)
+            for (var i = 0; i < SheetRows; i++)
             {
                 await first.CreateVehicle(new VehicleInput("V" + i.ToString(System.Globalization.CultureInfo.InvariantCulture), "P" + i.ToString(System.Globalization.CultureInfo.InvariantCulture), "Make", "Model", null, null), now);
             }
 
             var state = new AppState { Settings = settings, Store = first };
-            var sheet = Rows(settings, 0, 60, now);
+            var sheet = Rows(settings, 0, SheetRows, now);
             await new ImportService(new RowsSource(sheet), first, state, new SystemClock()).Run(null, now);
             var all = (await first.ListRequests(new RequestFilter(null, false, null, null, null, 1))).Total;
-            Assert.Equal(60, all);
+            Assert.Equal(SheetRows, all);
             var ids = new List<long>();
             for (var page = 1; ids.Count < all; page++)
             {
