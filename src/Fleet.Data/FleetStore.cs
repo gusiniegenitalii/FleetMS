@@ -472,6 +472,7 @@ public sealed class FleetStore : IFleetStore
                 }
 
                 await c.SaveChangesAsync();
+                c.ChangeTracker.Clear();
                 inserted++;
             }
 
