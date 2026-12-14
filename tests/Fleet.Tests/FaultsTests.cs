@@ -21,7 +21,7 @@ public class FaultsTests
 
         public void Emit(LogEvent logEvent) => Events.Add(logEvent);
 
-        public string Text => string.Join('\n', Events.Select(e => e.RenderMessage()));
+        public string Text => string.Join('\n', Events.Select(e => e.RenderMessage(System.Globalization.CultureInfo.InvariantCulture)));
     }
 
     private sealed class FakeFaultDialog : IFaultDialog

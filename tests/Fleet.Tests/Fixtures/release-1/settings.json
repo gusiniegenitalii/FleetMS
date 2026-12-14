@@ -1,0 +1,17 @@
+{
+  "database": {
+    "host": "db.example",
+    "port": 5432,
+    "name": "fleet",
+    "user": "fleet_app",
+    "passwordProtected": "QUJD"
+  },
+  "sheet": {
+    "spreadsheetId": "sheet-id",
+    "serviceAccountKeyPath": "C:\\Fleet\\key.json",
+    "timeZone": "Asia/Novokuznetsk"
+  },
+  "form": {
+    "urlTemplate": "https://forms.example/x?fleet={fleetNumber}"
+  }
+}

@@ -9,3 +9,4 @@ coverage/
 settings.json
 service-account*.json
 *.pfx
+!tests/Fleet.Tests/Fixtures/**/settings.json
