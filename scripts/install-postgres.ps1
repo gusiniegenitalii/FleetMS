@@ -1,0 +1,138 @@
+#Requires -RunAsAdministrator
+<#
+.SYNOPSIS
+Installs PostgreSQL 17 and creates the empty database for Fleet.
+
+.DESCRIPTION
+Run it once, on the computer that will hold the database, from an elevated PowerShell:
+
+    powershell -ExecutionPolicy Bypass -File .\install-postgres.ps1
+
+The script installs PostgreSQL 17 with winget, creates the user and the database and prints the values for the Fleet
+settings window (the password is also copied to the clipboard). It writes no password to a file.
+By default the database accepts connections from this computer only. Use -AllowNetwork when the mechanic and the
+administrator work on different computers.
+
+.PARAMETER AdminPassword
+The password of the "postgres" user. Needed only when PostgreSQL 17 is already installed.
+
+.PARAMETER AllowNetwork
+Lets the computers of the local network (private address ranges) connect to the database, opens port 5432 in the firewall
+for the private and domain networks.
+
+.PARAMETER Database
+The name of the database to create. The default is fleet.
+
+.PARAMETER User
+The name of the user that owns the database. The default is fleet_app.
+#>
+[CmdletBinding()]
+param(
+    [string] $AdminPassword,
+    [switch] $AllowNetwork,
+    [string] $Database = 'fleet',
+    [string] $User = 'fleet_app'
+)
+
+$ErrorActionPreference = 'Stop'
+
+foreach ($name in @($Database, $User)) {
+    if ($name -notmatch '^[a-z_][a-z0-9_]{0,62}$') {
+        throw "'$name' is not a valid name. Use lower case letters, digits and underscores."
+    }
+}
+
+function New-Secret {
+    $bytes = New-Object byte[] 48
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    return ([Convert]::ToBase64String($bytes) -replace '[^A-Za-z0-9]', '').Substring(0, 24)
+}
+
+$serviceName = 'postgresql-x64-17'
+$service = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
+
+if (-not $service) {
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+        throw 'winget is not available on this computer. Install PostgreSQL 17 from https://www.postgresql.org/download/windows/ and run this script again with -AdminPassword.'
+    }
+    if (-not $AdminPassword) { $AdminPassword = New-Secret }
+    Write-Output 'Installing PostgreSQL 17. This takes a few minutes.'
+    $override = "--mode unattended --unattendedmodeui none --superpassword $AdminPassword --serverport 5432"
+    winget install --id PostgreSQL.PostgreSQL.17 --exact --silent --accept-package-agreements --accept-source-agreements --override $override
+    if ($LASTEXITCODE -ne 0) { throw "winget could not install PostgreSQL (exit code $LASTEXITCODE)." }
+    $service = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
+    if (-not $service) { throw 'PostgreSQL was installed but its service was not found.' }
+}
+elseif (-not $AdminPassword) {
+    throw 'PostgreSQL 17 is already installed. Run the script again with -AdminPassword <the password of the postgres user>.'
+}
+
+if ($service.Status -ne 'Running') { Start-Service -Name $serviceName }
+$service.WaitForStatus('Running', [TimeSpan]::FromSeconds(60))
+
+$psql = Join-Path $env:ProgramFiles 'PostgreSQL\17\bin\psql.exe'
+if (-not (Test-Path $psql)) { throw "psql was not found at $psql." }
+
+function Invoke-Sql {
+    param([string] $Sql)
+    $env:PGPASSWORD = $AdminPassword
+    try {
+        $output = & $psql --host localhost --port 5432 --username postgres --dbname postgres --no-psqlrc --tuples-only --no-align --command $Sql 2>&1
+        if ($LASTEXITCODE -ne 0) { throw "psql failed: $output" }
+        return ($output | Out-String).Trim()
+    }
+    finally {
+        Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue
+    }
+}
+
+# The server may need a moment after the installer to accept connections.
+$ready = $false
+for ($i = 0; $i -lt 20 -and -not $ready; $i++) {
+    try { Invoke-Sql 'SELECT 1' | Out-Null; $ready = $true } catch { Start-Sleep -Seconds 3 }
+}
+if (-not $ready) { throw 'PostgreSQL does not accept connections. Check the -AdminPassword value.' }
+
+$userPassword = New-Secret
+if ((Invoke-Sql "SELECT 1 FROM pg_roles WHERE rolname = '$User'") -eq '1') {
+    Invoke-Sql "ALTER ROLE $User WITH LOGIN PASSWORD '$userPassword'" | Out-Null
+}
+else {
+    Invoke-Sql "CREATE ROLE $User WITH LOGIN PASSWORD '$userPassword'" | Out-Null
+}
+if ((Invoke-Sql "SELECT 1 FROM pg_database WHERE datname = '$Database'") -ne '1') {
+    Invoke-Sql "CREATE DATABASE $Database OWNER $User" | Out-Null
+}
+
+if ($AllowNetwork) {
+    $hba = Invoke-Sql 'SHOW hba_file'
+    $rules = @(
+        "host    $Database    $User    10.0.0.0/8        scram-sha-256",
+        "host    $Database    $User    172.16.0.0/12     scram-sha-256",
+        "host    $Database    $User    192.168.0.0/16    scram-sha-256"
+    )
+    if (-not (Select-String -Path $hba -Pattern "^host\s+$Database\s+$User\s+192\.168\.0\.0/16" -Quiet)) {
+        Add-Content -Path $hba -Value $rules
+    }
+    Invoke-Sql "ALTER SYSTEM SET listen_addresses = '*'" | Out-Null
+    if (-not (Get-NetFirewallRule -DisplayName 'Fleet PostgreSQL' -ErrorAction SilentlyContinue)) {
+        New-NetFirewallRule -DisplayName 'Fleet PostgreSQL' -Direction Inbound -Protocol TCP -LocalPort 5432 -Action Allow -Profile Private, Domain | Out-Null
+    }
+    Restart-Service -Name $serviceName
+    $service.WaitForStatus('Running', [TimeSpan]::FromSeconds(60))
+}
+
+$hostName = if ($AllowNetwork) { $env:COMPUTERNAME } else { 'localhost' }
+Set-Clipboard -Value $userPassword
+
+Write-Output ''
+Write-Output 'Done. Enter these values in the Fleet settings window:'
+Write-Output "  Host:     $hostName"
+Write-Output '  Port:     5432'
+Write-Output "  Database: $Database"
+Write-Output "  User:     $User"
+Write-Output "  Password: $userPassword   (copied to the clipboard; it is not saved anywhere else)"
+if (-not $AllowNetwork) {
+    Write-Output ''
+    Write-Output 'Only this computer can connect. For other computers run the script again with -AllowNetwork.'
+}

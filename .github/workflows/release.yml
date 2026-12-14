@@ -60,6 +60,7 @@ jobs:
           $name = "Fleet-$version-win-x64"
           New-Item -ItemType Directory -Path "artifacts/$name" | Out-Null
           Copy-Item -Path artifacts/app/* -Destination "artifacts/$name" -Recurse
+          Copy-Item -Path scripts/install-postgres.ps1 -Destination "artifacts/$name"
           Compress-Archive -Path "artifacts/$name" -DestinationPath "artifacts/$name.zip"
           $hash = (Get-FileHash "artifacts/$name.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $name.zip" | Out-File -FilePath "artifacts/$name.zip.sha256" -Encoding ascii
@@ -80,7 +81,8 @@ jobs:
 
           1. Download ``Fleet-$version-win-x64.zip`` below and unpack it into any folder. Windows 10 or 11 (64-bit); .NET does not need to be installed.
           2. Start ``Fleet.exe``. Windows may show "Windows protected your PC" because the file is not signed: choose "More info", then "Run anyway".
-          3. The settings window opens on the first start: the address and credentials of an empty PostgreSQL database, the Google Sheet, the key file of the service account. Then create the administrator.
+          3. No PostgreSQL yet? On the computer that will hold the database open PowerShell as administrator in the unpacked folder and run ``powershell -ExecutionPolicy Bypass -File .\install-postgres.ps1`` (add ``-AllowNetwork`` if the mechanic and the administrator work on different computers). It installs PostgreSQL, creates the empty database and prints the values for the next step.
+          4. The settings window opens on the first start: the database values, the Google Sheet and the key file of its service account. Then create the administrator.
 
           The SHA-256 sum of the archive is in the ``.sha256`` file. Before updating from an earlier release make a copy of the database (see "Before you upgrade" in CHANGELOG.md).
           "@
