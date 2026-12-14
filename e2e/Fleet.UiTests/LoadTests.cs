@@ -143,7 +143,9 @@ public class LoadTests
             Assert.All(results, done => Assert.Equal(10, done));
             var shared = ids[^1];
             var race = await Task.WhenAll(stores.Select(store => store.ChangeStatus(shared, accept, now)));
-            Assert.Equal(1, race.Count(r => r.Status == StoreStatus.Ok && r.Code is null));
+            // The client that comes second finds the request already accepted and gets the same result without an error (tech.md, slice 4, criterion 9);
+            // the request is accepted once.
+            Assert.All(race, r => Assert.True(r.Status == StoreStatus.Ok && r.Code is null));
             var details = await first.GetRequest(shared);
             Assert.Equal(1, details!.Changes.Count(c => c.ToStatus == RequestStatus.Accepted));
         }
