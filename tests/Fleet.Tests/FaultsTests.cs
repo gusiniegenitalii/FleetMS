@@ -140,7 +140,15 @@ public class FaultsTests
         await using var db = await StoreFixture.Create();
         await using var store = await db.OpenStore();
         await store.CountUsers();
-        await db.ExecuteAsync("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = current_setting('application_name') AND pid <> pg_backend_pid()");
+
+        // The connection that cuts is an administrator one from another pool: through the store's own pool it would borrow the very connection it has to cut.
+        await using (var admin = new NpgsqlConnection(db.AdminConnectionString))
+        {
+            await admin.OpenAsync();
+            await using var cut = new NpgsqlCommand("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = @name", admin);
+            cut.Parameters.AddWithValue("name", db.Schema);
+            await cut.ExecuteNonQueryAsync();
+        }
 
         var failures = 0;
         var recovered = false;
