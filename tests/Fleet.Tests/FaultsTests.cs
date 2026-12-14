@@ -140,7 +140,7 @@ public class FaultsTests
         await using var db = await StoreFixture.Create();
         await using var store = await db.OpenStore();
         await store.CountUsers();
-        await db.ExecuteAsync("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()");
+        await db.ExecuteAsync("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = current_setting('application_name') AND pid <> pg_backend_pid()");
 
         var failures = 0;
         var recovered = false;
