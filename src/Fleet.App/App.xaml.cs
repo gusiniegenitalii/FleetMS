@@ -18,6 +18,7 @@ public partial class App : Application
     private StartupFlow? _startup;
     private WindowNavigator? _navigator;
     private AppState? _state;
+    private readonly List<IDisposable> _jobs = new();
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -25,7 +26,23 @@ public partial class App : Application
         Log.Logger = LogSetup.Create();
 
         // Only the exception type is logged: messages may carry user data or connection details.
-        DispatcherUnhandledException += (_, args) => Log.Error("unhandled {ExceptionType}", args.Exception.GetType().Name);
+        var faults = new FaultHandler(Log.Logger, new WindowsFaultDialog());
+        DispatcherUnhandledException += async (_, args) =>
+        {
+            args.Handled = true;
+            var action = await faults.Handle(args.Exception, false, Ping);
+            if (action == FaultAction.Shutdown)
+            {
+                Shutdown();
+            }
+        };
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            _ = faults.Handle(args.Exception, true, Ping);
+            args.SetObserved();
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+            Log.Fatal("app.crashed {ExceptionType}", args.ExceptionObject.GetType().Name);
 
         var services = new ServiceCollection();
         services.AddSingleton<IClock, SystemClock>();
@@ -61,6 +78,8 @@ public partial class App : Application
             var model = new SettingsViewModel(session, state, settings, protector, audit, openStore);
             return new SettingsWindow(() => _ = OnSettingsSaved(model)) { DataContext = model };
         });
+        navigator.Register(WindowKind.About, () =>
+            new AboutWindow { DataContext = new AboutViewModel(state) });
         navigator.Register(WindowKind.FirstRun, () =>
             new FirstRunWindow { DataContext = new FirstRunViewModel(state.Store!, clock, navigator, audit) });
         navigator.Register(WindowKind.Login, () =>
@@ -90,6 +109,8 @@ public partial class App : Application
             var job = new ImportJob(import, state, session, clock, TimeProvider.System);
             var stale = new StaleJob(store, state, clock, TimeProvider.System);
             var poller = new NotificationPoller(store, session, shell, TimeProvider.System);
+            window.OpenAbout = () => navigator.Show(WindowKind.About);
+            _jobs.AddRange(new IDisposable[] { job, stale, poller });
             window.Loaded += (_, _) =>
             {
                 job.Start();
@@ -102,6 +123,9 @@ public partial class App : Application
                 job.Dispose();
                 stale.Dispose();
                 poller.Dispose();
+                _jobs.Remove(job);
+                _jobs.Remove(stale);
+                _jobs.Remove(poller);
             };
             return window;
         });
@@ -114,16 +138,54 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         Log.Information("app.stop");
+
+        // The timers stop and the store closes before the process ends; the work runs off the window thread so it cannot wait for it.
+        var store = _state?.Store;
+        var jobs = _jobs.ToList();
+        Task.Run(() => AppShutdown.Run(jobs, store)).GetAwaiter().GetResult();
         Log.CloseAndFlush();
         _services?.Dispose();
         base.OnExit(e);
+    }
+
+    // True when the database answers; the dialog of a database fault calls it for "Repeat".
+    private async Task<bool> Ping()
+    {
+        try
+        {
+            return _state?.Store is { } store && await store.Ping();
+        }
+        catch (Exception ex) when (ImportService.IsStoreFailure(ex))
+        {
+            return false;
+        }
+    }
+
+    // The version of the application and of the schema is written once, when the database is open.
+    private async Task LogVersion()
+    {
+        try
+        {
+            var schema = _state?.Store is { } store ? await store.SchemaVersion() : 0;
+            Log.Information("app.version {Version} {SchemaVersion}", AppInfo.Version, schema);
+        }
+        catch (Exception ex) when (ImportService.IsStoreFailure(ex))
+        {
+            Log.Information("app.version {Version}", AppInfo.Version);
+        }
     }
 
     private async Task<StartupResult?> RunStartup()
     {
         try
         {
-            return await _startup!.Run();
+            var result = await _startup!.Run();
+            if (_state?.Store is not null)
+            {
+                await LogVersion();
+            }
+
+            return result;
         }
         catch (Exception ex)
         {

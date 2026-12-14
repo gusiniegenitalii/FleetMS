@@ -1,5 +1,8 @@
 using Fleet.Core;
 using Fleet.Data;
+using Fleet.Presentation;
+using Fleet.Presentation.I18n;
+using Fleet.Presentation.ViewModels;
 using Fleet.Tests.Helpers;
 
 namespace Fleet.Tests;
@@ -68,5 +71,55 @@ public class DbTests
                 await store.DisposeAsync();
             }
         }
+    }
+
+    [Fact]
+    public async Task SE_6_The_about_window_shows_the_version_of_the_application_and_of_the_schema()
+    {
+        await using var db = await StoreFixture.Create();
+        await using var store = await db.OpenStore();
+        var model = new AboutViewModel(new AppState { Store = store });
+
+        await model.Load();
+
+        Assert.Contains(AppInfo.Version, model.VersionText, StringComparison.Ordinal);
+        Assert.DoesNotContain('+', AppInfo.Version);
+        Assert.Equal(Translator.T(Locale.Ru, MessageKey.About_Schema, ("schema", "1")), model.SchemaText);
+    }
+
+    [Fact]
+    public async Task SE_6_The_about_window_without_a_database_says_the_schema_is_unknown()
+    {
+        var model = new AboutViewModel(new AppState());
+
+        await model.Load();
+
+        var unknown = Translator.T(Locale.Ru, MessageKey.About_Schema, ("schema", Translator.T(Locale.Ru, MessageKey.About_SchemaUnknown)));
+        Assert.Equal(unknown, model.SchemaText);
+    }
+
+    [Fact]
+    public async Task SE_6_A_database_newer_than_the_application_is_reported_and_not_used()
+    {
+        await using var db = await StoreFixture.Create();
+        await using (await db.OpenStore())
+        {
+        }
+
+        await db.ExecuteAsync("INSERT INTO \"__EFMigrationsHistory\" SELECT '99991231235959_FromTheFuture', '10.0.15'");
+        var state = new AppState();
+        var settings = Builders.ValidSettings();
+        var store = new FakeSettingsStore
+        {
+            Next = new SettingsLoad(SettingsLoadStatus.Ok, settings with { Database = settings.Database with { PasswordProtected = new FakeProtector().Protect("pw") } }),
+        };
+        var navigator = new FakeNavigator();
+        var flow = new StartupFlow(store, new FakeProtector(), async _ => await FleetStore.Open(db.ConnectionString, db.Schema), navigator, state);
+
+        var result = await flow.Run();
+
+        Assert.Equal(new StartupResult(StartupStep.Settings, ErrorCode.SchemaNewer), result);
+        Assert.Null(state.Store);
+        Assert.Equal(new[] { WindowKind.Settings }, navigator.Shown);
     }
 }

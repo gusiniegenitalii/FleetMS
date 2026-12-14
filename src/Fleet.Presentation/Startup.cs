@@ -75,6 +75,8 @@ public sealed class StartupFlow
 
         if (SettingsRules.Validate(load.Settings).Count > 0)
         {
+            // The window opens filled with what the file holds and lists every wrong value, not only the first.
+            _state.Settings = load.Settings;
             return Open(StartupStep.Settings, ErrorCode.SettingsInvalid);
         }
 

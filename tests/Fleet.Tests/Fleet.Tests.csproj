@@ -9,6 +9,9 @@
     <Using Include="System.DateTimeOffset" Alias="Instant" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="Fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="Serilog.Formatting.Compact" />

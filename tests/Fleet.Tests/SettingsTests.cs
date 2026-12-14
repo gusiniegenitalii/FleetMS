@@ -410,4 +410,22 @@ public class SettingsTests
         Assert.Equal(new StartupResult(StartupStep.Login, null), second);
         Assert.Equal(new[] { WindowKind.FirstRun, WindowKind.Login }, navigator.Shown);
     }
+
+    [Fact]
+    public async Task SE_1_Invalid_settings_open_the_settings_window_that_lists_every_wrong_value_and_the_database_stays_closed()
+    {
+        var rig = new Rig();
+        rig.Store.Next = new SettingsLoad(SettingsLoadStatus.Ok, Saved("pw") with { FormUrlTemplate = string.Empty, StaleHours = 0, ImportAutoMinutes = 5000 });
+        var navigator = new FakeNavigator();
+
+        var result = await Flow(rig, navigator).Run();
+
+        Assert.Equal(new StartupResult(StartupStep.Settings, ErrorCode.SettingsInvalid), result);
+        Assert.Equal(new[] { WindowKind.Settings }, navigator.Shown);
+        Assert.Null(rig.State.Store);
+        var model = rig.Create();
+        Assert.Equal(new[] { "alerts.staleHours", "form.urlTemplate", "import.autoMinutes" }, model.Errors.Keys.OrderBy(k => k, StringComparer.Ordinal).ToArray());
+        Assert.Equal(Text(ErrorCode.SettingsInvalid), model.StatusText);
+        Assert.Equal("0", model.StaleHours);
+    }
 }

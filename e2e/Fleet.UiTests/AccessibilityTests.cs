@@ -234,6 +234,20 @@ public class AccessibilityTests
     }
 
     [Fact]
+    public async Task SE_6_The_about_window_shows_the_version_of_the_application_and_of_the_schema()
+    {
+        using var db = TestDatabase.Create();
+        using var host = await StartSignedInAdmin(db);
+        var main = host.WaitWindow("MainWindow");
+
+        Ui.Click(main, "AboutButton");
+
+        var about = host.WaitWindow("AboutWindow");
+        Assert.Contains(AppInfo.Version, Ui.Find(about, "AboutVersion").Name, StringComparison.Ordinal);
+        Assert.True(Ui.WaitFor(() => Ui.Find(about, "AboutSchema").Name.EndsWith("1", StringComparison.Ordinal)));
+    }
+
+    [Fact]
     public async Task S6_10_The_notifications_view_marks_unread_in_words_and_the_menu_shows_the_count()
     {
         using var db = TestDatabase.Create();

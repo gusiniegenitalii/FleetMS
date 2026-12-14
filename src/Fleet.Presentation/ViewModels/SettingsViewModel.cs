@@ -76,6 +76,10 @@ public sealed class SettingsViewModel : ViewModelBase
         {
             _statusText = Message(startup);
             _statusIsError = true;
+            if (startup == ErrorCode.SettingsInvalid && current is not null)
+            {
+                _errors = ToErrors(SettingsRules.Validate(current));
+            }
         }
     }
 

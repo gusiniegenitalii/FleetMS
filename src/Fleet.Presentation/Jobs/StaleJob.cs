@@ -28,7 +28,7 @@ public sealed class StaleJob : IDisposable
             return;
         }
 
-        _timer = _time.CreateTimer(_ => _ = Tick(), null, Interval, Interval);
+        _timer = _time.CreateTimer(_ => _ = Background.Run("stale", Tick), null, Interval, Interval);
     }
 
     // One tick of the timer. The store makes each notification once, so a tick that overlaps another adds nothing.

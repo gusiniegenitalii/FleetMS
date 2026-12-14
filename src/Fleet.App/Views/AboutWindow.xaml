@@ -1,0 +1,14 @@
+<Window x:Class="Fleet.App.Views.AboutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:Fleet.App.Controls"
+        Title="{Binding Texts[About_Title]}"
+        AutomationProperties.AutomationId="AboutWindow"
+        Width="440" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen">
+  <StackPanel Margin="24">
+    <c:PageTitle Text="{Binding Texts[About_Title]}" />
+    <TextBlock Text="{Binding VersionText}" Margin="0,0,0,8" AutomationProperties.AutomationId="AboutVersion" />
+    <TextBlock Text="{Binding SchemaText}" Margin="0,0,0,16" AutomationProperties.AutomationId="AboutSchema" />
+    <Button Content="{Binding Texts[Action_Close]}" IsCancel="True" IsDefault="True" HorizontalAlignment="Right" Margin="0"
+            AutomationProperties.AutomationId="CloseAboutButton" />
+  </StackPanel>
+</Window>
