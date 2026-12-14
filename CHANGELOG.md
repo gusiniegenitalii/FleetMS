@@ -2,11 +2,14 @@
 
 All notable changes of the product are listed here, newest first.
 
-## Unreleased
+## 0.1.0 - 2026-12-14
 
 - Operational readiness: structured JSON log with daily files and 14 days of retention; a message with a "Repeat" button when the database is
   unreachable; a short error window instead of a crash on an unexpected exception; background tasks no longer stop the application;
   the "About" window with the application and schema versions; the settings window lists every wrong value found at start.
+- First release: requests import from the Google Sheet, processing by the mechanic, vehicle cards and history, notifications, analytics and export.
+- The table can be read by its link when it is open to everyone who has the link as a reader: the key file of a service account is optional. A key file in the settings still makes the application read as the service account.
+- A Windows installer that can also install PostgreSQL and create the database.
 - No migration in this release changes existing data.
 
 ## Before you upgrade

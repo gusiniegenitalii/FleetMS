@@ -38,7 +38,7 @@
                         AutomationId="SpreadsheetIdField" Margin="0,0,0,12" IsEnabled="{Binding CanEdit}" />
       <c:LabeledTextBox Label="{Binding Texts[Settings_TabName]}" Text="{Binding TabName}" Error="{Binding Errors[sheet.tabName]}" IsRequired="True"
                         AutomationId="TabNameField" Margin="0,0,0,12" IsEnabled="{Binding CanEdit}" />
-      <c:LabeledTextBox Label="{Binding Texts[Settings_KeyPath]}" Text="{Binding KeyPath}" Error="{Binding Errors[sheet.serviceAccountKeyPath]}" IsRequired="True"
+      <c:LabeledTextBox Label="{Binding Texts[Settings_KeyPath]}" Text="{Binding KeyPath}" Error="{Binding Errors[sheet.serviceAccountKeyPath]}" 
                         AutomationId="KeyPathField" Margin="0,0,0,12" IsEnabled="{Binding CanEdit}" />
       <c:LabeledTextBox Label="{Binding Texts[Settings_SheetTimeZone]}" Text="{Binding SheetTimeZone}" Error="{Binding Errors[sheet.timeZone]}" IsRequired="True"
                         AutomationId="SheetTimeZoneField" Margin="0,0,0,12" IsEnabled="{Binding CanEdit}" />

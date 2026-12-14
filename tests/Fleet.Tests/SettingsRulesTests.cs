@@ -114,7 +114,7 @@ public class SettingsRulesTests
         }
 
         Assert.Equal("sheet.tabName", Assert.Single(SettingsRules.Validate(Valid with { Sheet = Valid.Sheet with { TabName = " " } })).Field);
-        Assert.Equal("sheet.serviceAccountKeyPath", Assert.Single(SettingsRules.Validate(Valid with { Sheet = Valid.Sheet with { ServiceAccountKeyPath = string.Empty } })).Field);
+        Assert.Empty(SettingsRules.Validate(Valid with { Sheet = Valid.Sheet with { ServiceAccountKeyPath = string.Empty } }));
         Assert.Equal("sheet.spreadsheetId", Assert.Single(SettingsRules.Validate(Valid with { Sheet = Valid.Sheet with { SpreadsheetId = string.Empty } })).Field);
         Assert.Equal("database.name", Assert.Single(SettingsRules.Validate(Valid with { Database = Valid.Database with { Name = " " } })).Field);
         Assert.Equal("database.user", Assert.Single(SettingsRules.Validate(Valid with { Database = Valid.Database with { User = " " } })).Field);

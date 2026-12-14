@@ -1,0 +1,114 @@
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: version
+        id: version
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = $tag.TrimStart('v')
+          $project = Get-Content src/Fleet.App/Fleet.App.csproj -Raw
+          $inProject = [regex]::Match($project, '<Version>([^<]+)</Version>').Groups[1].Value
+          $top = (Get-Content CHANGELOG.md | Where-Object { $_ -match '^## ' } | Where-Object { $_ -notmatch 'Before you upgrade' } | Select-Object -First 1)
+          Write-Output "tag=$version project=$inProject changelog='$top'"
+          if ($inProject -ne $version) { Write-Output "::error::Fleet.App.csproj has version $inProject, the tag is $version"; exit 1 }
+          if (-not $top.StartsWith("## $version")) { Write-Output "::error::The top entry of CHANGELOG.md is not $version"; exit 1 }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+      - name: green ci on this commit
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $json = gh api "repos/${{ github.repository }}/actions/workflows/ci.yml/runs?head_sha=${{ github.sha }}&status=success" | ConvertFrom-Json
+          if ($json.total_count -lt 1) { Write-Output "::error::No successful ci run for ${{ github.sha }}. Tag a commit of the main branch whose ci is green."; exit 1 }
+
+  release:
+    needs: check
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: build
+        shell: pwsh
+        run: |
+          dotnet publish src/Fleet.App -c Release -r win-x64 --self-contained -o artifacts/app
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: archive
+        shell: pwsh
+        run: |
+          $version = "${{ needs.check.outputs.version }}"
+          $name = "Fleet-$version-win-x64"
+          New-Item -ItemType Directory -Path "artifacts/$name" | Out-Null
+          Copy-Item -Path artifacts/app/* -Destination "artifacts/$name" -Recurse
+          Copy-Item -Path scripts/install-postgres.ps1 -Destination "artifacts/$name"
+          Compress-Archive -Path "artifacts/$name" -DestinationPath "artifacts/$name.zip"
+      - name: installer
+        shell: pwsh
+        run: |
+          $version = "${{ needs.check.outputs.version }}"
+          $name = "Fleet-$version-win-x64"
+          choco install innosetup --no-progress -y
+          $stage = (Resolve-Path "artifacts/$name").Path
+          $out = (Resolve-Path artifacts).Path
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" "/DSourceDir=$stage" "/DOutputDir=$out" installer/Fleet.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: checksums
+        shell: pwsh
+        run: |
+          $version = "${{ needs.check.outputs.version }}"
+          $files = @("Fleet-$version-setup.exe", "Fleet-$version-win-x64.zip")
+          $lines = foreach ($file in $files) { "$((Get-FileHash "artifacts/$file" -Algorithm SHA256).Hash.ToLowerInvariant())  $file" }
+          $lines | Out-File -FilePath "artifacts/Fleet-$version-SHA256SUMS.txt" -Encoding ascii
+      - name: notes
+        shell: pwsh
+        run: |
+          $version = "${{ needs.check.outputs.version }}"
+          $lines = Get-Content CHANGELOG.md
+          $start = ($lines | Select-String -Pattern "^## $([regex]::Escape($version))" | Select-Object -First 1).LineNumber
+          $entry = @()
+          foreach ($line in $lines[$start..($lines.Length - 1)]) {
+            if ($line -match '^## ') { break }
+            $entry += $line
+          }
+          $how = @"
+
+          ## How to run
+
+          1. Download ``Fleet-$version-setup.exe`` below and run it. Windows 10 or 11 (64-bit); .NET does not need to be installed. Windows may show "Windows protected your PC" because the file is not signed: choose "More info", then "Run anyway".
+          2. On the computer that will hold the database keep the box "Install PostgreSQL and create the database on this computer" ticked (tick the second box too if the mechanic and the administrator work on different computers). A window shows the progress and, at the end, the database password; it is also copied to the clipboard.
+          3. Fleet starts. In its settings window the database and the Google Sheet are already filled in: paste the password, add the form link and the time zone of the sheet, press Save, then create the administrator.
+
+          Как запустить: скачайте ``Fleet-$version-setup.exe`` и запустите. Если Windows предупредит о неизвестном издателе, нажмите "Подробнее" и "Выполнить в любом случае". На компьютере с базой оставьте галочку установки PostgreSQL, пароль базы появится в конце и окажется в буфере обмена. В окне настроек вставьте пароль, укажите ссылку формы и часовой пояс таблицы и нажмите "Сохранить".
+
+          ``Fleet-$version-win-x64.zip`` is the same application without the installer (unpack it and run ``Fleet.exe``; ``install-postgres.ps1`` inside creates the database). The SHA-256 sums are in ``Fleet-$version-SHA256SUMS.txt``. Before updating from an earlier release make a copy of the database (see "Before you upgrade" in CHANGELOG.md).
+          "@
+          (($entry -join "`n").Trim() + "`n" + $how) | Out-File -FilePath notes.md -Encoding utf8
+      - name: publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = "${{ needs.check.outputs.version }}"
+          $name = "Fleet-$version-win-x64"
+          gh release create "${{ github.ref_name }}" "artifacts/Fleet-$version-setup.exe" "artifacts/$name.zip" "artifacts/Fleet-$version-SHA256SUMS.txt" --title "Fleet $version" --notes-file notes.md --verify-tag
+          if ($LASTEXITCODE -ne 0) { exit 1 }

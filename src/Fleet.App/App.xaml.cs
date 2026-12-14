@@ -49,7 +49,7 @@ public partial class App : Application
         services.AddSingleton<ISheetSource>(_ =>
             Environment.GetEnvironmentVariable(TestSheetSource.EnvironmentVariable) is { Length: > 0 } testSheet
                 ? (ISheetSource)new TestSheetSource(testSheet)
-                : new GoogleSheetSource());
+                : new ChoosingSheetSource(new GoogleSheetSource(), new PublicSheetSource()));
         services.AddSingleton<ISecretProtector, DpapiProtector>();
         services.AddSingleton<ISettingsStore>(provider => new JsonSettingsStore(provider.GetRequiredService<ISecretProtector>()));
         services.AddSingleton<IDialogs, WindowsDialogs>();
