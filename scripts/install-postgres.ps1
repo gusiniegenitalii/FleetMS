@@ -25,16 +25,27 @@ The name of the database to create. The default is fleet.
 
 .PARAMETER User
 The name of the user that owns the database. The default is fleet_app.
+
+.PARAMETER Pause
+Waits for a key at the end so that a window opened by the installer stays readable.
 #>
 [CmdletBinding()]
 param(
     [string] $AdminPassword,
     [switch] $AllowNetwork,
     [string] $Database = 'fleet',
-    [string] $User = 'fleet_app'
+    [string] $User = 'fleet_app',
+    [switch] $Pause
 )
 
 $ErrorActionPreference = 'Stop'
+
+# When the installer starts the script its window closes at the end, so with -Pause it waits for a key, errors included.
+trap {
+    Write-Output "ERROR: $($_.Exception.Message)"
+    if ($Pause) { Read-Host 'Press Enter to close this window' | Out-Null }
+    exit 1
+}
 
 foreach ($name in @($Database, $User)) {
     if ($name -notmatch '^[a-z_][a-z0-9_]{0,62}$') {
@@ -136,3 +147,4 @@ if (-not $AllowNetwork) {
     Write-Output ''
     Write-Output 'Only this computer can connect. For other computers run the script again with -AllowNetwork.'
 }
+if ($Pause) { Read-Host 'Press Enter to close this window' | Out-Null }
