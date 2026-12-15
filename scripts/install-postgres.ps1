@@ -8,7 +8,7 @@ Run it once, on the computer that will hold the database, from an elevated Power
 
     powershell -ExecutionPolicy Bypass -File .\install-postgres.ps1
 
-The script installs PostgreSQL 17 with winget, creates the user and the database and prints the values for the Fleet
+The script downloads and installs PostgreSQL 17 (no winget needed), creates the user and the database and prints the values for the Fleet
 settings window (the password is also copied to the clipboard). It writes no password to a file.
 By default the database accepts connections from this computer only. Use -AllowNetwork when the mechanic and the
 administrator work on different computers.
@@ -63,14 +63,24 @@ $serviceName = 'postgresql-x64-17'
 $service = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
 
 if (-not $service) {
-    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-        throw 'winget is not available on this computer. Install PostgreSQL 17 from https://www.postgresql.org/download/windows/ and run this script again with -AdminPassword.'
-    }
     if (-not $AdminPassword) { $AdminPassword = New-Secret }
+    # The official installer of PostgreSQL 17 by EDB, downloaded directly (no winget needed) and checked against its published SHA-256 sum.
+    $installerUrl = 'https://get.enterprisedb.com/postgresql/postgresql-17.4-1-windows-x64.exe'
+    $installerHash = '1BBE7EB8D302D761ED1E651884CCDB161F7DDEA1296088BD051EC1F4FFB233ED'
+    $installer = Join-Path $env:TEMP 'postgresql-17.4-1-windows-x64.exe'
+    if (-not (Test-Path $installer) -or (Get-FileHash $installer -Algorithm SHA256).Hash -ne $installerHash) {
+        Write-Output 'Downloading PostgreSQL 17 (about 340 MB). This takes a few minutes.'
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        $ProgressPreference = 'SilentlyContinue'
+        Invoke-WebRequest -Uri $installerUrl -OutFile $installer -UseBasicParsing
+    }
+    if ((Get-FileHash $installer -Algorithm SHA256).Hash -ne $installerHash) {
+        Remove-Item $installer -ErrorAction SilentlyContinue
+        throw 'The downloaded PostgreSQL installer does not match its published checksum and was deleted. Check the internet connection and run the script again.'
+    }
     Write-Output 'Installing PostgreSQL 17. This takes a few minutes.'
-    $override = "--mode unattended --unattendedmodeui none --superpassword $AdminPassword --serverport 5432"
-    winget install --id PostgreSQL.PostgreSQL.17 --exact --silent --accept-package-agreements --accept-source-agreements --override $override
-    if ($LASTEXITCODE -ne 0) { throw "winget could not install PostgreSQL (exit code $LASTEXITCODE)." }
+    $process = Start-Process -FilePath $installer -ArgumentList '--mode', 'unattended', '--unattendedmodeui', 'none', '--superpassword', $AdminPassword, '--serverport', '5432' -Wait -PassThru
+    if ($process.ExitCode -ne 0) { throw "The PostgreSQL installer failed (exit code $($process.ExitCode))." }
     $service = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
     if (-not $service) { throw 'PostgreSQL was installed but its service was not found.' }
 }

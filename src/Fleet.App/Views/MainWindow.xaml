@@ -11,6 +11,8 @@
                 AutomationProperties.AutomationId="SignOutButton" />
         <Button DockPanel.Dock="Right" Content="{Binding Texts[About_Open]}" Click="OnAbout"
                 AutomationProperties.AutomationId="AboutButton" />
+        <Button DockPanel.Dock="Right" Content="{Binding Texts[Settings_Title]}" Click="OnSettings"
+                AutomationProperties.AutomationId="SettingsButton" />
         <TextBlock Text="{Binding UserName}" VerticalAlignment="Center" FontWeight="SemiBold"
                    AutomationProperties.AutomationId="UserName" />
       </DockPanel>
