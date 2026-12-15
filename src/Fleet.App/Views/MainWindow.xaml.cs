@@ -85,7 +85,12 @@ public partial class MainWindow : Window
     // Set by the application: opens the "About" window.
     public Action? OpenAbout { get; set; }
 
+    // Set by the application: opens the settings window; only an administrator can change the values there.
+    public Action? OpenSettings { get; set; }
+
     private void OnAbout(object sender, RoutedEventArgs e) => OpenAbout?.Invoke();
+
+    private void OnSettings(object sender, RoutedEventArgs e) => OpenSettings?.Invoke();
 
     private void OnSignOut(object sender, RoutedEventArgs e) => ((ShellViewModel)DataContext).SignOut();
 }

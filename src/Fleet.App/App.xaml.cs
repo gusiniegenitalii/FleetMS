@@ -110,6 +110,7 @@ public partial class App : Application
             var stale = new StaleJob(store, state, clock, TimeProvider.System);
             var poller = new NotificationPoller(store, session, shell, TimeProvider.System);
             window.OpenAbout = () => navigator.Show(WindowKind.About);
+            window.OpenSettings = () => navigator.Show(WindowKind.Settings);
             _jobs.AddRange(new IDisposable[] { job, stale, poller });
             window.Loaded += (_, _) =>
             {
