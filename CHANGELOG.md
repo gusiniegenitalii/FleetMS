@@ -2,6 +2,12 @@
 
 All notable changes of the product are listed here, newest first.
 
+## 0.1.1 - 2026-12-15
+
+- The settings can be changed after the first start: the main window has a "Settings" button (only an administrator can edit the values).
+- `install-postgres.ps1` no longer needs winget: it downloads the official PostgreSQL 17 installer and checks its checksum.
+- No migration in this release changes existing data.
+
 ## 0.1.0 - 2026-12-14
 
 - Operational readiness: structured JSON log with daily files and 14 days of retention; a message with a "Repeat" button when the database is
