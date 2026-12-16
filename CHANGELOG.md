@@ -2,6 +2,11 @@
 
 All notable changes of the product are listed here, newest first.
 
+## 0.1.2 - 2026-12-17
+
+- The default categories (engine, transmission, brakes, suspension, electrics, body, other) are now added at the first start, so the category lists are no longer empty. They are added only when the table of categories is empty.
+- No migration in this release changes existing data.
+
 ## 0.1.1 - 2026-12-15
 
 - The settings can be changed after the first start: the main window has a "Settings" button (only an administrator can edit the values).
