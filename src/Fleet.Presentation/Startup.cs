@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Fleet.Core;
 using Fleet.Data;
+using Fleet.Presentation.I18n;
 using Npgsql;
 
 namespace Fleet.Presentation;
@@ -65,6 +66,20 @@ public sealed class StartupFlow
         _state = state;
     }
 
+    private static readonly MessageKey[] DefaultCategoryKeys =
+    {
+        MessageKey.Seed_Category_Engine,
+        MessageKey.Seed_Category_Transmission,
+        MessageKey.Seed_Category_Brakes,
+        MessageKey.Seed_Category_Suspension,
+        MessageKey.Seed_Category_Electrics,
+        MessageKey.Seed_Category_Body,
+        MessageKey.Seed_Category_Other,
+    };
+
+    private static readonly IReadOnlyList<string> DefaultCategoryNames =
+        DefaultCategoryKeys.Select(key => Translator.T(Locale.Ru, key)).ToList();
+
     public async Task<StartupResult> Run()
     {
         var load = _settings.Load();
@@ -94,6 +109,7 @@ public sealed class StartupFlow
         try
         {
             store = await _openStore(ConnectionStrings.Build(load.Settings.Database, password));
+            await Seed.EnsureCategories(store, DefaultCategoryNames);
         }
         catch (FleetStoreException ex)
         {
