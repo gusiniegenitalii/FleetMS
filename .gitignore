@@ -10,3 +10,15 @@ settings.json
 service-account*.json
 *.pfx
 !tests/Fleet.Tests/Fixtures/**/settings.json
+
+# Editors and operating system
+.vscode/
+*.suo
+*.log
+.DS_Store
+Thumbs.db
+
+# Build and test output
+publish/
+*.dump
+*.bad
